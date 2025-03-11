@@ -10,7 +10,7 @@
         <div class="filter-row">
             <div class="filter-group">
                 <label for="manufacturer">Manufacturer</label>
-                <select name="manufacturer" id="manufacturer">
+                <select name="manufacturer[]" id="manufacturer" multiple>
                     <option value="">All Manufacturers</option>
                     {{range .Manufacturers}}
                     <option value="{{.ID}}" {{if eq (index $.FilterParams "manufacturer") (printf "%d" .ID)}}selected{{end}}>{{.Name}}</option>
