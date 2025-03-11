@@ -1,0 +1,1 @@
+usage : cd cars -> go run main.go

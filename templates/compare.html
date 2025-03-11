@@ -1,0 +1,79 @@
+{{define "content"}}
+<div class="page-header">
+    <h1>Car Comparison</h1>
+    <p>Side-by-side comparison of selected vehicles</p>
+    <div class="breadcrumb">
+        <a href="/">Home</a> &gt; <a href="/compare">Compare</a> &gt; <span>Results</span>
+    </div>
+</div>
+
+<div class="comparison-container">
+    <div class="comparison-grid">
+        <!-- Headers -->
+        <div class="comparison-header"></div>
+        <div class="comparison-header car1">
+            <h2>{{.Car1.Name}}</h2>
+        </div>
+        <div class="comparison-header car2">
+            <h2>{{.Car2.Name}}</h2>
+        </div>
+        
+        <!-- Images -->
+        <div class="comparison-label">Image</div>
+        <div class="comparison-value car1">
+            <img src="/api/images/{{.Car1.Image}}" alt="{{.Car1.Name}}" class="comparison-image">
+        </div>
+        <div class="comparison-value car2">
+            <img src="/api/images/{{.Car2.Image}}" alt="{{.Car2.Name}}" class="comparison-image">
+        </div>
+        
+        <!-- Basic Info -->
+        <div class="comparison-section">Basic Information</div>
+        <div class="comparison-section car1"></div>
+        <div class="comparison-section car2"></div>
+        
+        <div class="comparison-label">Manufacturer</div>
+        <div class="comparison-value car1 {{if ne .Manufacturer1Name .Manufacturer2Name}}highlight{{end}}">{{.Manufacturer1Name}}</div>
+        <div class="comparison-value car2 {{if ne .Manufacturer1Name .Manufacturer2Name}}highlight{{end}}">{{.Manufacturer2Name}}</div>
+        
+        <div class="comparison-label">Category</div>
+        <div class="comparison-value car1 {{if ne .Category1Name .Category2Name}}highlight{{end}}">{{.Category1Name}}</div>
+        <div class="comparison-value car2 {{if ne .Category1Name .Category2Name}}highlight{{end}}">{{.Category2Name}}</div>
+        
+        <div class="comparison-label">Year</div>
+        <div class="comparison-value car1 {{if ne .Car1.Year .Car2.Year}}highlight{{end}}">{{.Car1.Year}}</div>
+        <div class="comparison-value car2 {{if ne .Car1.Year .Car2.Year}}highlight{{end}}">{{.Car2.Year}}</div>
+        
+        <!-- Engine Specifications -->
+        <div class="comparison-section">Engine Specifications</div>
+        <div class="comparison-section car1"></div>
+        <div class="comparison-section car2"></div>
+        
+        <div class="comparison-label">Engine</div>
+        <div class="comparison-value car1 {{if ne .Car1.Specifications.Engine .Car2.Specifications.Engine}}highlight{{end}}">{{.Car1.Specifications.Engine}}</div>
+        <div class="comparison-value car2 {{if ne .Car1.Specifications.Engine .Car2.Specifications.Engine}}highlight{{end}}">{{.Car2.Specifications.Engine}}</div>
+        
+        <div class="comparison-label">Horsepower</div>
+        <div class="comparison-value car1 {{if ne .Car1.Specifications.Horsepower .Car2.Specifications.Horsepower}}highlight{{end}}">{{.Car1.Specifications.Horsepower}} HP</div>
+        <div class="comparison-value car2 {{if ne .Car1.Specifications.Horsepower .Car2.Specifications.Horsepower}}highlight{{end}}">{{.Car2.Specifications.Horsepower}} HP</div>
+        
+        <!-- Drivetrain -->
+        <div class="comparison-section">Drivetrain</div>
+        <div class="comparison-section car1"></div>
+        <div class="comparison-section car2"></div>
+        
+        <div class="comparison-label">Transmission</div>
+        <div class="comparison-value car1 {{if ne .Car1.Specifications.Transmission .Car2.Specifications.Transmission}}highlight{{end}}">{{.Car1.Specifications.Transmission}}</div>
+        <div class="comparison-value car2 {{if ne .Car1.Specifications.Transmission .Car2.Specifications.Transmission}}highlight{{end}}">{{.Car2.Specifications.Transmission}}</div>
+        
+        <div class="comparison-label">Drivetrain</div>
+        <div class="comparison-value car1 {{if ne .Car1.Specifications.Drivetrain .Car2.Specifications.Drivetrain}}highlight{{end}}">{{.Car1.Specifications.Drivetrain}}</div>
+        <div class="comparison-value car2 {{if ne .Car1.Specifications.Drivetrain .Car2.Specifications.Drivetrain}}highlight{{end}}">{{.Car2.Specifications.Drivetrain}}</div>
+    </div>
+    
+    <div class="comparison-actions">
+        <a href="/compare" class="btn primary">Compare Different Cars</a>
+        <a href="/" class="btn secondary">Back to List</a>
+    </div>
+</div>
+{{end}} 

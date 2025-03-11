@@ -1,0 +1,48 @@
+{{define "content"}}
+<div class="car-details">
+    <div class="breadcrumb">
+        <a href="/">Home</a> &gt; <span>{{.Car.Name}}</span>
+    </div>
+    
+    <div class="car-details-content">
+        <div class="car-details-image">
+            <img src="/api/images/{{.Car.Image}}" alt="{{.Car.Name}}">
+        </div>
+        
+        <div class="car-details-info">
+            <h1>{{.Car.Name}}</h1>
+            
+            <div class="car-badges">
+                <span class="car-badge manufacturer">{{.ManufacturerName}}</span>
+                <span class="car-badge category">{{.CategoryName}}</span>
+                <span class="car-badge year">{{.Car.Year}}</span>
+            </div>
+            
+            <h2>Specifications</h2>
+            <div class="specifications-table">
+                <div class="spec-row">
+                    <div class="spec-name">Engine</div>
+                    <div class="spec-value">{{.Car.Specifications.Engine}}</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-name">Horsepower</div>
+                    <div class="spec-value">{{.Car.Specifications.Horsepower}} HP</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-name">Transmission</div>
+                    <div class="spec-value">{{.Car.Specifications.Transmission}}</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-name">Drivetrain</div>
+                    <div class="spec-value">{{.Car.Specifications.Drivetrain}}</div>
+                </div>
+            </div>
+            
+            <div class="car-details-actions">
+                <a href="/compare?car1={{.Car.ID}}" class="btn primary">Compare With Another Car</a>
+                <a href="/" class="btn secondary">Back to List</a>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}} 

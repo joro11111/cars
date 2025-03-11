@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autotorio</title>
+    <!-- Main stylesheet -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <!-- Font Awesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts - Montserrat -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Header with navigation -->
+    <header>
+        <div class="container">
+            <div class="logo">
+                <a href="/">
+                    <i class="fas fa-car"></i>
+                    <span>Autotorio</span>
+                </a>
+            </div>
+            <!-- Main navigation -->
+            <nav>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/compare">Compare</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    
+    <!-- Main content area - template content will be inserted here -->
+    <main>
+        <div class="container">
+            {{template "content" .}}
+        </div>
+    </main>
+    
+    <!-- Footer section -->
+    <footer>
+        <div class="container">
+            <p>&copy; {{.CurrentYear}} Autotorio - Car Showcase. All rights reserved.</p>
+        </div>
+    </footer>
+    
+    <!-- JavaScript for interactive functionality -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
+
+{{define "layout"}}
+    {{template "layout_base" .}}
+{{end}}
+
+{{define "layout_base"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autotorio</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">
+                <a href="/">
+                    <i class="fas fa-car"></i>
+                    <span>Autotorio</span>
+                </a>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/compare">Compare Cars</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {{template "content" .}}
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 Autotorio®   All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
+{{end}} 
