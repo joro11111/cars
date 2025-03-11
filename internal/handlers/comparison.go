@@ -50,7 +50,13 @@ func (h *CompareHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Prepare data for template
-	data := models.PageData{
+	data := struct {
+		Cars          []models.CarModel
+		Manufacturers []models.Manufacturer
+		Categories    []models.Category
+		Error         string
+		CurrentYear   int
+	}{
 		Cars:          cars,
 		Manufacturers: manufacturers,
 		Categories:    categories,
@@ -132,18 +138,44 @@ func (h *ComparisonHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		categories = []models.Category{}
 	}
 
-	// Create a map of cars for comparison
-	comparisonCars := map[string]models.CarModel{
-		"car1": car1,
-		"car2": car2,
+	// Find manufacturer and category names
+	var manufacturer1Name, manufacturer2Name, category1Name, category2Name string
+
+	for _, m := range manufacturers {
+		if m.ID == car1.ManufacturerID {
+			manufacturer1Name = m.Name
+		}
+		if m.ID == car2.ManufacturerID {
+			manufacturer2Name = m.Name
+		}
+	}
+
+	for _, c := range categories {
+		if c.ID == car1.CategoryID {
+			category1Name = c.Name
+		}
+		if c.ID == car2.CategoryID {
+			category2Name = c.Name
+		}
 	}
 
 	// Prepare data for template
-	data := models.PageData{
-		ComparisonCars: comparisonCars,
-		Manufacturers:  manufacturers,
-		Categories:     categories,
-		CurrentYear:    time.Now().Year(),
+	data := struct {
+		Car1              models.CarModel
+		Car2              models.CarModel
+		Manufacturer1Name string
+		Manufacturer2Name string
+		Category1Name     string
+		Category2Name     string
+		CurrentYear       int
+	}{
+		Car1:              car1,
+		Car2:              car2,
+		Manufacturer1Name: manufacturer1Name,
+		Manufacturer2Name: manufacturer2Name,
+		Category1Name:     category1Name,
+		Category2Name:     category2Name,
+		CurrentYear:       time.Now().Year(),
 	}
 
 	// Render template

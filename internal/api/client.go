@@ -11,7 +11,9 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"time"
 
 	"github.com/cars-showcase/internal/models"
@@ -42,15 +44,65 @@ func NewClient() *Client {
 	}
 }
 
-// StartAPIServer attempts to start the API server using npm
+// IsAPIServerRunning checks if the API server is already running
+func IsAPIServerRunning() bool {
+	client := NewClient()
+	resp, err := client.HTTPClient.Get(BaseURL)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
+
+// StartAPIServer attempts to start the API server using node directly
 // Returns a command handle and error if any
 func StartAPIServer() (*exec.Cmd, error) {
+	// Check if the API server is already running
+	if IsAPIServerRunning() {
+		log.Println("API server is already running")
+		return nil, nil
+	}
+
 	log.Println("Starting API server...")
 
-	cmd := exec.Command("npm", "start")
-	cmd.Dir = "./api" // Set working directory to the API folder
+	// Get current working directory
+	cwd, err := os.Getwd()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get current working directory: %w", err)
+	}
 
-	err := cmd.Start()
+	// Try to find the API directory in several possible locations
+	apiDirs := []string{
+		filepath.Join(cwd, "api"),       // Current directory
+		filepath.Join(cwd, "../../api"), // Relative to cmd/server
+		filepath.Join(cwd, "../api"),    // One level up
+	}
+
+	var apiDir string
+	var mainJsPath string
+	for _, dir := range apiDirs {
+		// Check if the directory exists and contains main.js
+		jsPath := filepath.Join(dir, "main.js")
+		if _, err := os.Stat(jsPath); err == nil {
+			log.Printf("Found API main.js at: %s", jsPath)
+			apiDir = dir
+			mainJsPath = jsPath
+			break
+		}
+	}
+
+	if apiDir == "" {
+		return nil, fmt.Errorf("could not find API directory with main.js, tried: %v", apiDirs)
+	}
+
+	// Use direct node command with absolute path
+	cmd := exec.Command("node", mainJsPath)
+	cmd.Dir = apiDir
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	err = cmd.Start()
 	if err != nil {
 		return nil, fmt.Errorf("failed to start API server: %w", err)
 	}
@@ -103,8 +155,31 @@ func (c *Client) fetchJSON(url string, target interface{}) error {
 // GetCars fetches all car models from the API
 func (c *Client) GetCars() ([]models.CarModel, error) {
 	var cars []models.CarModel
-	err := c.fetchJSON(fmt.Sprintf("%s/cars", c.BaseURL), &cars)
-	return cars, err
+	err := c.fetchJSON(fmt.Sprintf("%s/models", c.BaseURL), &cars)
+	if err != nil {
+		log.Printf("Error fetching cars from API: %v", err)
+		log.Printf("URL: %s/models", c.BaseURL)
+		// Retry with a direct request
+		resp, err := http.Get(fmt.Sprintf("%s/models", c.BaseURL))
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch cars after retry: %w", err)
+		}
+		defer resp.Body.Close()
+		
+		if resp.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("API returned non-200 status code: %d", resp.StatusCode)
+		}
+		
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read API response: %w", err)
+		}
+		
+		if err := json.Unmarshal(body, &cars); err != nil {
+			return nil, fmt.Errorf("failed to parse API response: %w", err)
+		}
+	}
+	return cars, nil
 }
 
 // GetManufacturers fetches all manufacturers from the API
@@ -124,6 +199,6 @@ func (c *Client) GetCategories() ([]models.Category, error) {
 // GetCarByID fetches a specific car model by its ID
 func (c *Client) GetCarByID(id int) (models.CarModel, error) {
 	var car models.CarModel
-	err := c.fetchJSON(fmt.Sprintf("%s/cars/%d", c.BaseURL, id), &car)
+	err := c.fetchJSON(fmt.Sprintf("%s/models/%d", c.BaseURL, id), &car)
 	return car, err
 }

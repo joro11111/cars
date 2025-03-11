@@ -60,16 +60,38 @@ func (h *CarDetailsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		categories = []models.Category{}
 	}
 
+	// Find manufacturer and category names
+	var manufacturerName, categoryName string
+
+	for _, m := range manufacturers {
+		if m.ID == car.ManufacturerID {
+			manufacturerName = m.Name
+			break
+		}
+	}
+
+	for _, c := range categories {
+		if c.ID == car.CategoryID {
+			categoryName = c.Name
+			break
+		}
+	}
+
 	// Prepare data for template
-	data := models.PageData{
-		SelectedCar:   &car,
-		Manufacturers: manufacturers,
-		Categories:    categories,
-		CurrentYear:   time.Now().Year(),
+	data := struct {
+		Car              models.CarModel
+		ManufacturerName string
+		CategoryName     string
+		CurrentYear      int
+	}{
+		Car:              car,
+		ManufacturerName: manufacturerName,
+		CategoryName:     categoryName,
+		CurrentYear:      time.Now().Year(),
 	}
 
 	// Render template
-	err = h.TemplateManager.RenderTemplateToResponse(w, "car-details.html", data)
+	err = h.TemplateManager.RenderTemplateToResponse(w, "car_details.html", data)
 	if err != nil {
 		log.Printf("Error rendering template: %v", err)
 		http.Error(w, "Failed to render template", http.StatusInternalServerError)
