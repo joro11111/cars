@@ -52,21 +52,26 @@ func findAvailablePort(startPort string) string {
 }
 
 func main() {
-	// Start API server if needed
-	apiCmd, err := api.StartAPIServer()
-	if err != nil {
-		log.Printf("Warning: %v", err)
-		log.Println("Continuing without API server...")
-	}
+	// Check if API server is already running
+	if api.IsAPIServerRunning() {
+		log.Println("API server is already running")
+	} else {
+		// Start API server if needed
+		apiCmd, err := api.StartAPIServer()
+		if err != nil {
+			log.Printf("Warning: %v", err)
+			log.Println("Continuing without API server...")
+		}
 
-	// Clean up API server process when the program exits
-	if apiCmd != nil {
-		defer func() {
-			log.Println("Shutting down API server...")
-			if err := apiCmd.Process.Kill(); err != nil {
-				log.Printf("Error killing API server: %v", err)
-			}
-		}()
+		// Clean up API server process when the program exits
+		if apiCmd != nil {
+			defer func() {
+				log.Println("Shutting down API server...")
+				if err := apiCmd.Process.Kill(); err != nil {
+					log.Printf("Error killing API server: %v", err)
+				}
+			}()
+		}
 	}
 
 	// Determine root directory
@@ -82,10 +87,47 @@ func main() {
 	apiClient := api.NewClient()
 
 	// Initialize template manager
-	templateDir := filepath.Join(rootDir, "templates")
-	tmplManager := templates.NewManager(templateDir)
-	if err := tmplManager.LoadTemplates(); err != nil {
-		log.Fatalf("Error loading templates: %v", err)
+	templateDirs := []string{
+		filepath.Join(rootDir, "templates"),          // Current directory
+		filepath.Join(rootDir, "..", "templates"),    // One level up
+		filepath.Join(rootDir, "../..", "templates"), // Two levels up (from cmd/server)
+	}
+
+	var tmplManager *templates.Manager
+	for _, templateDir := range templateDirs {
+		if _, err := os.Stat(templateDir); err == nil {
+			log.Printf("Found templates at: %s", templateDir)
+			tmplManager = templates.NewManager(templateDir)
+			if err := tmplManager.LoadTemplates(); err == nil {
+				break
+			} else {
+				log.Printf("Error loading templates from %s: %v", templateDir, err)
+			}
+		}
+	}
+
+	if tmplManager == nil {
+		log.Fatalf("Could not find templates in any of the following directories: %v", templateDirs)
+	}
+
+	// Find static directory
+	staticDirs := []string{
+		filepath.Join(rootDir, "static"),          // Current directory
+		filepath.Join(rootDir, "..", "static"),    // One level up
+		filepath.Join(rootDir, "../..", "static"), // Two levels up (from cmd/server)
+	}
+
+	var staticDir string
+	for _, dir := range staticDirs {
+		if _, err := os.Stat(dir); err == nil {
+			log.Printf("Found static files at: %s", dir)
+			staticDir = dir
+			break
+		}
+	}
+
+	if staticDir == "" {
+		log.Fatalf("Could not find static directory in any of the following directories: %v", staticDirs)
 	}
 
 	// Initialize handlers
@@ -96,7 +138,7 @@ func main() {
 
 	// Initialize router
 	r := router.New(router.Config{
-		StaticDir: filepath.Join(rootDir, "static"),
+		StaticDir: staticDir,
 	})
 
 	// Register routes
