@@ -141,6 +141,12 @@ header .container {
     font-size: 1.8rem;
 }
 
+/* Style for the "Auto" part of the logo */
+.logo-prefix {
+    color: #151515;
+    font-weight: 800;
+}
+
 /* Navigation styling */
 nav ul {
     display: flex;
@@ -220,6 +226,39 @@ main > * {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
     gap: var(--spacing-md);
+}
+
+/* When there are no results, adjust the car-grid to be a block to allow for centering */
+.car-grid:has(.no-results) {
+    display: block;
+}
+
+/* Using a more compatible approach - the no-results will be properly centered regardless of the grid */
+.no-results {
+    text-align: center;
+    padding: var(--spacing-xl) var(--spacing-md);
+    background-color: var(--light-gray);
+    border-radius: var(--border-radius);
+    margin: var(--spacing-lg) auto;
+    max-width: 600px;
+    box-shadow: var(--box-shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 200px; /* Ensure sufficient height for vertical centering */
+    font-size: 1.1em; /* Slightly larger text for better readability */
+    color: var(--secondary-color); /* Make the text more noticeable */
+    grid-column: 1 / -1; /* Make it span all columns in the grid */
+}
+
+/* Add a fallback for browsers that don't support :has() */
+@supports not (selector(:has(*))) {
+    .car-grid .no-results {
+        margin: var(--spacing-xl) auto;
+        width: 80%;
+        max-width: 600px;
+    }
 }
 
 /* Individual car card styling */
@@ -327,11 +366,14 @@ main > * {
     gap: var(--spacing-md);
     flex-wrap: wrap;
     margin-bottom: var(--spacing-md);
+    align-items: flex-end;
 }
 
 .filter-group {
     flex: 1;
     min-width: 200px;
+    display: flex;
+    flex-direction: column;
 }
 
 .filter-group label {
@@ -354,8 +396,16 @@ main > * {
 
 .filter-actions {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     gap: var(--spacing-sm);
+    width: 100%;
+    margin-top: var(--spacing-sm);
+}
+
+.filter-actions .btn {
+    flex: 1;
+    max-width: 150px;
+    text-align: center;
 }
 
 /* Car details page styling */
@@ -728,15 +778,6 @@ main > * {
     text-align: center;
 }
 
-/* No results message styling */
-.no-results {
-    text-align: center;
-    padding: var(--spacing-xl) var(--spacing-md);
-    background-color: var(--light-gray);
-    border-radius: var(--border-radius);
-    margin: var(--spacing-lg) 0;
-}
-
 /* Footer styling */
 footer {
     background-color: var(--secondary-color);
@@ -789,7 +830,14 @@ footer {
     }
     
     .filter-actions {
+        margin-top: var(--spacing-md);
+        width: 100%;
         justify-content: center;
+    }
+    
+    .filter-actions .btn {
+        flex: 0 1 auto;
+        min-width: 120px;
     }
     
     .car-details-actions {
