@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/cars-showcase/internal/api"
@@ -48,6 +49,11 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	year := r.URL.Query().Get("year")
 	if year != "" {
 		filterParams["year"] = year
+	}
+
+	search := r.URL.Query().Get("search")
+	if search != "" {
+		filterParams["search"] = search
 	}
 
 	// Fetch data from API
@@ -126,6 +132,13 @@ func filterCars(cars []models.CarModel, filters map[string]string) []models.CarM
 		if year, ok := filters["year"]; ok {
 			y, _ := strconv.Atoi(year)
 			if car.Year != y {
+				match = false
+			}
+		}
+
+		// Check search filter
+		if search, ok := filters["search"]; ok {
+			if !strings.Contains(strings.ToLower(car.Name), strings.ToLower(search)) {
 				match = false
 			}
 		}

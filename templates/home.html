@@ -34,6 +34,10 @@
                     <option value="2024" {{if eq (index $.FilterParams "year") "2024"}}selected{{end}}>2024</option>
                 </select>
             </div>
+            <div class="filter-group">
+                <label for="search">Search</label>
+                <input type="text" name="search" id="search" placeholder="Search cars..." value="{{index $.FilterParams "search"}}">
+            </div>
             <div class="filter-actions">
                 <button type="submit" class="btn primary">Apply Filters</button>
                 <a href="/" class="btn secondary">Reset</a>

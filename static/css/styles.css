@@ -420,7 +420,8 @@ main > * {
     font-size: 0.9rem;
 }
 
-.filter-group select {
+.filter-group select,
+.filter-group input[type="text"] {
     width: 100%;
     padding: 0.5rem;
     border: 1px solid var(--medium-gray);
@@ -429,6 +430,17 @@ main > * {
     font-family: var(--font-family);
     font-size: 1rem;
 }
+
+.filter-group input[type="text"]::placeholder {
+    color: var(--medium-gray);
+}
+
+.filter-group input[type="text"]:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 5px rgba(52, 152, 219, 0.5);
+    outline: none;
+}
+
 
 .filter-actions {
     display: flex;
