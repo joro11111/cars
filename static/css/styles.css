@@ -441,19 +441,45 @@ main > * {
     outline: none;
 }
 
-
 .filter-actions {
     display: flex;
     justify-content: center;
     gap: var(--spacing-sm);
     width: 100%;
-    margin-top: var(--spacing-sm);
+    margin-top: var(--spacing-md);
+    text-align: center;
 }
 
 .filter-actions .btn {
     flex: 1;
     max-width: 150px;
     text-align: center;
+}
+
+.search-group .search-container {
+    display: flex;
+    align-items: center;
+}
+
+.search-group .search-container input[type="text"] {
+    flex: 1;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.search-group .search-container .search-button {
+    background-color: var(--primary-color);
+    border: 1px solid var(--primary-color);
+    border-left: none;
+    padding: 0.5rem;
+    border-top-right-radius: var(--border-radius);
+    border-bottom-right-radius: var(--border-radius);
+    cursor: pointer;
+    color: white;
+}
+
+.search-group .search-container .search-button .material-symbols-outlined {
+    font-size: 1.5rem;
 }
 
 /* Car details page styling */
