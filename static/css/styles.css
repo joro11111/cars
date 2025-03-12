@@ -180,7 +180,7 @@ header .container {
 /* Style for the "Auto" part of the logo */
 .logo-prefix {
     color: #1a252f;
-    font-weight: 800;
+    font-weight: bold;
 }
 
 /* Navigation styling */
@@ -569,7 +569,6 @@ main > * {
 
 /* Compare selection section styling */
 .compare-select {
-    background-color: white;
     border-radius: var(--border-radius);
     box-shadow: var(--box-shadow);
     padding: var(--spacing-lg);
@@ -734,7 +733,6 @@ main > * {
 
 /* Comparison container styling */
 .comparison-container {
-    background-color: white;
     border-radius: var(--border-radius);
     box-shadow: var(--box-shadow);
     padding: var(--spacing-lg);
@@ -749,6 +747,7 @@ main > * {
     border: 1px solid var(--medium-gray);
     border-radius: var(--border-radius);
     overflow: hidden;
+    transition: all 0.3s ease;
 }
 
 /* Styling for comparison grid cells */
@@ -757,6 +756,7 @@ main > * {
 .comparison-value {
     padding: var(--spacing-md);
     background-color: white;
+    transition: all 0.3s ease;
 }
 
 .comparison-header {
@@ -764,6 +764,7 @@ main > * {
     text-align: center;
     background-color: var(--light-gray);
     font-size: 1.2rem;
+    transition: font-size 0.3s ease, padding 0.3s ease;
 }
 
 .comparison-section {
@@ -794,14 +795,16 @@ main > * {
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: height 0.3s ease;
 }
 
 /* Comparison action buttons */
 .comparison-actions {
-    margin-top: var(--spacing-lg);
     display: flex;
-    justify-content: center;
     gap: var(--spacing-md);
+    margin-top: var(--spacing-lg);
+    justify-content: center;
+    transition: flex-direction 0.3s ease;
 }
 
 /* Error message styling */
@@ -892,6 +895,57 @@ footer {
     .comparison-actions .btn {
         width: 100%;
     }
+    
+    /* Make comparison grid more responsive at tablet sizes */
+    .comparison-grid {
+        grid-template-columns: 1fr 1.2fr 1.2fr;
+        font-size: 0.9rem;
+    }
+    
+    .comparison-image {
+        height: 150px;
+    }
+}
+
+/* For smaller tablets and large phones */
+@media (max-width: 650px) {
+    .comparison-grid {
+        grid-template-columns: 0.8fr 1fr 1fr;
+        font-size: 0.85rem;
+    }
+    
+    .comparison-header {
+        font-size: 1rem;
+    }
+    
+    .comparison-image {
+        height: 130px;
+    }
+    
+    .comparison-value, .comparison-label {
+        padding: var(--spacing-sm);
+    }
+}
+
+/* For smaller devices - transition toward mobile view */
+@media (max-width: 600px) {
+    .comparison-grid {
+        grid-template-columns: 0.7fr 0.9fr 0.9fr;
+        font-size: 0.8rem;
+    }
+    
+    .comparison-header {
+        font-size: 0.95rem;
+        padding: var(--spacing-xs) var(--spacing-sm);
+    }
+    
+    .comparison-image {
+        height: 110px;
+    }
+    
+    .comparison-value, .comparison-label {
+        padding: var(--spacing-xs) var(--spacing-sm);
+    }
 }
 
 /* For mobile phones */
@@ -901,38 +955,50 @@ footer {
     }
     
     .comparison-grid {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: 1fr;
+        font-size: 0.95rem;
     }
     
-    .comparison-header, 
-    .comparison-label, 
-    .comparison-value {
-        padding: var(--spacing-sm);
-    }
-    
+    /* Create a more structured mobile layout */
     .comparison-header.car1,
     .comparison-header.car2 {
+        grid-column: 1;
         border-top: 1px solid var(--medium-gray);
-        text-align: left;
-        padding-left: 30%;
+        padding: var(--spacing-sm) var(--spacing-md);
+        text-align: center;
+        background-color: var(--light-gray);
     }
     
-    .comparison-header.car2,
-    .comparison-value.car2 {
-        background-color: #f5f5f5;
+    .comparison-label {
+        grid-column: 1;
+        background-color: var(--light-gray);
+        padding: var(--spacing-sm);
+        font-weight: 700;
+        text-align: center;
+        margin-top: var(--spacing-xs);
     }
     
     .comparison-value.car1,
     .comparison-value.car2 {
-        text-align: left;
-        padding-left: 30%;
+        grid-column: 1;
+        text-align: center;
+        padding: var(--spacing-sm);
     }
     
-    .comparison-label:not(:first-child) {
-        background-color: var(--light-gray);
-        font-weight: 700;
-        text-align: center;
+    .comparison-value.car2 {
+        background-color: #f5f5f5;
+        margin-bottom: var(--spacing-xs);
+    }
+    
+    .comparison-section {
+        margin-top: var(--spacing-xs);
+    }
+    
+    .comparison-image {
+        height: auto;
+        max-height: 160px;
+        margin: 0 auto;
     }
     
     .car-actions {
