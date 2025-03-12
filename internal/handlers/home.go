@@ -6,6 +6,8 @@ data layer, and rendering appropriate responses.
 package handlers
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"log"
 	"net/http"
 	"strconv"
@@ -16,6 +18,9 @@ import (
 	"github.com/cars-showcase/internal/models"
 	"github.com/cars-showcase/internal/templates"
 )
+
+// SessionCookieName is the name of the cookie used to track user sessions
+const SessionCookieName = "cars_session_id"
 
 // HomeHandler handles requests for the home page (car listing with filters)
 type HomeHandler struct {
@@ -31,8 +36,45 @@ func NewHomeHandler(apiClient *api.Client, tmplManager *templates.Manager) *Home
 	}
 }
 
+// generateSessionID creates a cryptographically secure random session ID
+func generateSessionID() string {
+	b := make([]byte, 16)
+	_, err := rand.Read(b)
+	if err != nil {
+		// If we can't generate random bytes, use timestamp as fallback
+		return strconv.FormatInt(time.Now().UnixNano(), 16)
+	}
+	return hex.EncodeToString(b)
+}
+
+// getUserID gets or creates a user ID from the session cookie
+func getUserID(r *http.Request, w http.ResponseWriter) string {
+	// Check for existing session ID in cookies
+	cookie, err := r.Cookie(SessionCookieName)
+	if err == nil && cookie.Value != "" {
+		return cookie.Value
+	}
+
+	// Create a new session ID
+	sessionID := generateSessionID()
+
+	// Set the session cookie
+	http.SetCookie(w, &http.Cookie{
+		Name:     SessionCookieName,
+		Value:    sessionID,
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   86400 * 30, // 30 days
+	})
+
+	return sessionID
+}
+
 // ServeHTTP handles HTTP requests for the home page
 func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// Get user ID from session
+	userID := getUserID(r, w)
+
 	// Get filter parameters from query string
 	filterParams := make(map[string]string)
 
@@ -54,6 +96,14 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	search := r.URL.Query().Get("search")
 	if search != "" {
 		filterParams["search"] = search
+	}
+
+	// Save search history if search or filters are provided
+	if search != "" || len(filterParams) > 0 {
+		err := h.APIClient.SaveSearch(userID, search, filterParams)
+		if err != nil {
+			log.Printf("Error saving search history: %v", err)
+		}
 	}
 
 	// Fetch data from API
@@ -78,6 +128,13 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Get recommendations based on search history
+	recommendations, err := h.APIClient.GetRecommendations(userID)
+	if err != nil {
+		log.Printf("Error getting recommendations: %v", err)
+		// Continue without recommendations
+	}
+
 	// Apply filters
 	if len(filterParams) > 0 {
 		cars = filterCars(cars, filterParams)
@@ -85,11 +142,12 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	// Prepare data for template
 	data := models.PageData{
-		Cars:          cars,
-		Manufacturers: manufacturers,
-		Categories:    categories,
-		FilterParams:  filterParams,
-		CurrentYear:   time.Now().Year(),
+		Cars:            cars,
+		Manufacturers:   manufacturers,
+		Categories:      categories,
+		FilterParams:    filterParams,
+		CurrentYear:     time.Now().Year(),
+		Recommendations: recommendations,
 	}
 
 	// Render template

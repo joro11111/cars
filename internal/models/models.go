@@ -39,12 +39,13 @@ type CarModel struct {
 
 // PageData holds all the data needed for rendering HTML templates
 type PageData struct {
-	Cars           []CarModel          // List of car models
-	Manufacturers  []Manufacturer      // List of manufacturers
-	Categories     []Category          // List of categories
-	SelectedCar    *CarModel           // Currently selected car (for details page)
-	ComparisonCars map[string]CarModel // Cars being compared (for comparison page)
-	Error          string              // Error message, if any
-	FilterParams   map[string]string   // Parameters used for filtering cars
-	CurrentYear    int                 // Current year for copyright notice
+	Cars            []CarModel            // List of car models
+	Manufacturers   []Manufacturer        // List of manufacturers
+	Categories      []Category            // List of categories
+	SelectedCar     *CarModel             // Currently selected car (for details page)
+	ComparisonCars  map[string]CarModel   // Cars being compared (for comparison page)
+	Error           string                // Error message, if any
+	FilterParams    map[string]string     // Parameters used for filtering cars
+	CurrentYear     int                   // Current year for copyright notice
+	Recommendations []RecommendationGroup // Recommended cars based on search history
 }

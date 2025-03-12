@@ -1159,3 +1159,89 @@ footer {
         height: 250px;
     }
 }
+
+/* Recommendations section */
+.recommendations-section {
+    margin: 2rem 0;
+    padding: 1.5rem;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.recommendation-group {
+    margin-bottom: 1.5rem;
+}
+
+.recommendation-group h2 {
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    color: #333;
+    border-bottom: 2px solid #e0e0e0;
+    padding-bottom: 0.5rem;
+}
+
+.recommendation-cars {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0.5rem 0;
+    gap: 1rem;
+    scrollbar-width: thin;
+}
+
+.recommendation-cars::-webkit-scrollbar {
+    height: 6px;
+}
+
+.recommendation-cars::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+.recommendation-cars::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 10px;
+}
+
+.recommendation-cars::-webkit-scrollbar-thumb:hover {
+    background: #aaa;
+}
+
+.recommendation-car {
+    flex: 0 0 auto;
+    width: 220px;
+}
+
+.recommendation-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.recommendation-card {
+    background-color: white;
+    border-radius: 6px;
+    padding: 1rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid #eaeaea;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.recommendation-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.recommendation-name {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #333;
+}
+
+.recommendation-reason {
+    font-size: 0.9rem;
+    color: #666;
+    margin-top: auto;
+}
