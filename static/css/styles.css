@@ -505,10 +505,12 @@ main > * {
     padding: var(--spacing-lg);
 }
 
+/*
 .breadcrumb {
     margin-bottom: var(--spacing-md);
     color: var(--dark-gray);
 }
+*/
 
 .car-details-content {
     display: grid;
