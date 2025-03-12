@@ -62,23 +62,25 @@
 
 {{if .Recommendations}}
 <div class="recommendations-section">
-    {{range .Recommendations}}
-    <div class="recommendation-group">
-        <h2>{{.Title}}</h2>
-        <div class="recommendation-cars">
-            {{range .Recommendations}}
-            <div class="recommendation-car">
-                <a href="/car/{{.CarID}}" class="recommendation-link">
-                    <div class="recommendation-card">
-                        <div class="recommendation-name">{{.DisplayText}}</div>
-                        <div class="recommendation-reason">{{.Reason}}</div>
-                    </div>
-                </a>
+    <div class="recommendations-container">
+        {{range .Recommendations}}
+        <div class="recommendation-group">
+            <h2>{{.Title}}</h2>
+            <div class="recommendation-cars">
+                {{range .Recommendations}}
+                <div class="recommendation-car">
+                    <a href="/car/{{.CarID}}" class="recommendation-link">
+                        <div class="recommendation-card">
+                            <div class="recommendation-name">{{.DisplayText}}</div>
+                            <div class="recommendation-reason">{{.Reason}}</div>
+                        </div>
+                    </a>
+                </div>
+                {{end}}
             </div>
-            {{end}}
         </div>
+        {{end}}
     </div>
-    {{end}}
 </div>
 {{end}}
 

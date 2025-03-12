@@ -128,11 +128,19 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get recommendations based on search history
-	recommendations, err := h.APIClient.GetRecommendations(userID)
-	if err != nil {
-		log.Printf("Error getting recommendations: %v", err)
-		// Continue without recommendations
+	// Initialize empty recommendations
+	var recommendations []models.RecommendationGroup
+
+	// Only get recommendations if there are search or filter parameters
+	// This ensures the "previous searches" box won't appear on page load/reload
+	if search != "" || (len(filterParams) > 0 && filterParams["search"] != "") {
+		recs, err := h.APIClient.GetRecommendations(userID)
+		if err != nil {
+			log.Printf("Error getting recommendations: %v", err)
+			// Continue without recommendations
+		} else {
+			recommendations = recs
+		}
 	}
 
 	// Apply filters

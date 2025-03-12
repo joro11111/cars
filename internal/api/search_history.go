@@ -7,7 +7,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
-	"log"
+	"sort"
 	"strings"
 	"time"
 
@@ -91,13 +91,37 @@ func (c *Client) GetRecommendations(userID string) ([]models.RecommendationGroup
 	if len(searchTerms) > 0 {
 		// Find matching cars based on search terms
 		carMatches := []models.SearchRecommendation{}
+
+		// Get top search terms (up to 3)
+		type searchTermCount struct {
+			Term  string
+			Count int
+		}
+		var topTerms []searchTermCount
+		for term, count := range searchTerms {
+			topTerms = append(topTerms, searchTermCount{term, count})
+		}
+
+		// Sort by count descending
+		sort.Slice(topTerms, func(i, j int) bool {
+			return topTerms[i].Count > topTerms[j].Count
+		})
+
+		// Limit to top 3 terms
+		if len(topTerms) > 3 {
+			topTerms = topTerms[:3]
+		}
+
+		// Create a personalized title based on search history
+		title := "Based on your previous searches"
+
 		for _, car := range cars {
 			for term, count := range searchTerms {
 				if strings.Contains(strings.ToLower(car.Name), term) {
 					relevance := float64(count) / float64(len(history))
 					carMatches = append(carMatches, models.SearchRecommendation{
 						CarID:       car.ID,
-						Reason:      fmt.Sprintf("Based on your search for '%s'", term),
+						Reason:      fmt.Sprintf("Matches your search for '%s'", term),
 						Relevance:   relevance,
 						DisplayText: car.Name,
 					})
@@ -113,96 +137,14 @@ func (c *Client) GetRecommendations(userID string) ([]models.RecommendationGroup
 
 		if len(carMatches) > 0 {
 			recommendations = append(recommendations, models.RecommendationGroup{
-				Title:           "Based on your previous searches",
+				Title:           title,
 				Recommendations: carMatches,
 			})
 		}
 	}
 
-	// Create recommendations based on filters
-	manufacturerFilters := make(map[int]int)
-	categoryFilters := make(map[int]int)
-	yearFilters := make(map[int]int)
-
-	for _, search := range history {
-		if search.Filters == "" {
-			continue
-		}
-
-		var filters map[string]string
-		if err := json.Unmarshal([]byte(search.Filters), &filters); err != nil {
-			log.Printf("Error parsing filters: %v", err)
-			continue
-		}
-
-		if manufacturerID, ok := filters["manufacturer"]; ok {
-			id := 0
-			fmt.Sscanf(manufacturerID, "%d", &id)
-			if id > 0 {
-				manufacturerFilters[id]++
-			}
-		}
-
-		if categoryID, ok := filters["category"]; ok {
-			id := 0
-			fmt.Sscanf(categoryID, "%d", &id)
-			if id > 0 {
-				categoryFilters[id]++
-			}
-		}
-
-		if yearStr, ok := filters["year"]; ok {
-			year := 0
-			fmt.Sscanf(yearStr, "%d", &year)
-			if year > 0 {
-				yearFilters[year]++
-			}
-		}
-	}
-
-	// Find similar cars based on filters
-	if len(manufacturerFilters) > 0 || len(categoryFilters) > 0 || len(yearFilters) > 0 {
-		filterMatches := []models.SearchRecommendation{}
-
-		for _, car := range cars {
-			score := 0
-			reason := "Similar to your previous interests"
-
-			if count, exists := manufacturerFilters[car.ManufacturerID]; exists {
-				score += count
-			}
-
-			if count, exists := categoryFilters[car.CategoryID]; exists {
-				score += count
-			}
-
-			if count, exists := yearFilters[car.Year]; exists {
-				score += count
-			}
-
-			if score > 0 {
-				relevance := float64(score) / float64(len(history))
-				filterMatches = append(filterMatches, models.SearchRecommendation{
-					CarID:       car.ID,
-					Reason:      reason,
-					Relevance:   relevance,
-					DisplayText: car.Name,
-				})
-			}
-
-			// Limit to top 5 recommendations
-			if len(filterMatches) >= 5 {
-				break
-			}
-		}
-
-		if len(filterMatches) > 0 {
-			recommendations = append(recommendations, models.RecommendationGroup{
-				Title:           "You might also like",
-				Recommendations: filterMatches,
-			})
-		}
-	}
+	// Removed: The "You might also like" section based on filters
+	// was previously here - this has been removed per user request
 
 	return recommendations, nil
 }
