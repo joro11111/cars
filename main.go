@@ -135,6 +135,7 @@ func main() {
 	carDetailsHandler := handlers.NewCarDetailsHandler(apiClient, tmplManager)
 	compareHandler := handlers.NewCompareHandler(apiClient, tmplManager)
 	comparisonHandler := handlers.NewComparisonHandler(apiClient, tmplManager)
+	contactHandler := handlers.NewContactHandler(tmplManager)
 
 	// Initialize router
 	r := router.New(router.Config{
@@ -148,6 +149,7 @@ func main() {
 		carDetailsHandler.ServeHTTP,
 		compareHandler.ServeHTTP,
 		comparisonHandler.ServeHTTP,
+		contactHandler.ServeHTTP,
 	)
 
 	// Start server

@@ -60,6 +60,7 @@ func RegisterHandlers(
 	carDetailsHandler http.HandlerFunc,
 	compareHandler http.HandlerFunc,
 	comparisonHandler http.HandlerFunc,
+	contactHandler http.HandlerFunc,
 ) {
 	// Home page - Car listing with filters
 	r.Get("/", homeHandler)
@@ -81,28 +82,31 @@ func RegisterHandlers(
 		})
 	})
 
+	// About Us page
+	r.Get("/contact", contactHandler)
+
 	// Image proxy for API images
 	r.Get("/api/images/{filename}", func(w http.ResponseWriter, r *http.Request) {
 		filename := chi.URLParam(r, "filename")
 		imageURL := fmt.Sprintf("%s/images/%s", APIBaseURL, filename)
-		
+
 		resp, err := http.Get(imageURL)
 		if err != nil {
 			http.Error(w, "Failed to fetch image", http.StatusInternalServerError)
 			return
 		}
 		defer resp.Body.Close()
-		
+
 		if resp.StatusCode != http.StatusOK {
 			http.Error(w, "Image not found", resp.StatusCode)
 			return
 		}
-		
+
 		// Copy headers
 		for k, v := range resp.Header {
 			w.Header()[k] = v
 		}
-		
+
 		// Copy the image data
 		w.WriteHeader(resp.StatusCode)
 		io.Copy(w, resp.Body)

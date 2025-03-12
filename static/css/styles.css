@@ -888,14 +888,6 @@ footer {
         margin-bottom: var(--spacing-xs);
     }
     
-    .comparison-actions {
-        flex-direction: column;
-    }
-    
-    .comparison-actions .btn {
-        width: 100%;
-    }
-    
     /* Make comparison grid more responsive at tablet sizes */
     .comparison-grid {
         grid-template-columns: 1fr 1.2fr 1.2fr;
@@ -1027,5 +1019,88 @@ footer {
     
     .compare-select {
         padding: var(--spacing-md);
+    }
+}
+
+/* About Us page styling */
+.contact-container {
+    background-color: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--box-shadow);
+    padding: var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+}
+
+.contact-description {
+    margin-bottom: var(--spacing-xl);
+}
+
+.contact-description h2 {
+    font-size: 1.8rem;
+    color: var(--secondary-color);
+    margin-bottom: var(--spacing-md);
+}
+
+.contact-description p {
+    margin-bottom: var(--spacing-md);
+    line-height: 1.6;
+    color: var(--dark-gray);
+}
+
+.team-heading {
+    font-size: 1.8rem;
+    color: var(--secondary-color);
+    margin-bottom: var(--spacing-lg);
+    text-align: center;
+}
+
+/* Team car grid modifications */
+.team-car-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 400px));
+    gap: var(--spacing-lg);
+    max-width: 900px;
+    margin: 0 auto;
+    justify-content: center;
+}
+
+.team-car-grid .car-card {
+    height: 100%;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.team-car-grid .car-image {
+    height: 300px;
+    object-fit: cover;
+}
+
+.team-car-grid .car-image img {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+/* Responsive adjustments for About Us page and team grid */
+@media (max-width: 768px) {
+    .contact-description h2,
+    .team-heading {
+        font-size: 1.5rem;
+    }
+    
+    .team-car-grid {
+        gap: var(--spacing-md);
+        grid-template-columns: repeat(auto-fit, minmax(250px, 350px));
+    }
+}
+
+@media (max-width: 576px) {
+    .team-car-grid {
+        grid-template-columns: minmax(250px, 400px);
+    }
+    
+    .team-car-grid .car-image {
+        height: 250px;
     }
 }
