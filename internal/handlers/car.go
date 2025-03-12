@@ -44,50 +44,33 @@ func (h *CarDetailsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Fetch manufacturers for linking the manufacturer name
-	manufacturers, err := h.APIClient.GetManufacturers()
+	// Fetch manufacturer details
+	manufacturer, err := h.APIClient.GetManufacturer(car.ManufacturerID)
 	if err != nil {
-		log.Printf("Error fetching manufacturers: %v", err)
-		// Continue with empty manufacturers list
-		manufacturers = []models.Manufacturer{}
+		log.Printf("Error fetching manufacturer with ID %d: %v", car.ManufacturerID, err)
+		http.Error(w, "Manufacturer not found", http.StatusNotFound)
+		return
 	}
 
-	// Fetch categories for linking the category name
-	categories, err := h.APIClient.GetCategories()
+	// Fetch category details
+	category, err := h.APIClient.GetCategory(car.CategoryID)
 	if err != nil {
-		log.Printf("Error fetching categories: %v", err)
-		// Continue with empty categories list
-		categories = []models.Category{}
-	}
-
-	// Find manufacturer and category names
-	var manufacturerName, categoryName string
-
-	for _, m := range manufacturers {
-		if m.ID == car.ManufacturerID {
-			manufacturerName = m.Name
-			break
-		}
-	}
-
-	for _, c := range categories {
-		if c.ID == car.CategoryID {
-			categoryName = c.Name
-			break
-		}
+		log.Printf("Error fetching category with ID %d: %v", car.CategoryID, err)
+		http.Error(w, "Category not found", http.StatusNotFound)
+		return
 	}
 
 	// Prepare data for template
 	data := struct {
-		Car              models.CarModel
-		ManufacturerName string
-		CategoryName     string
-		CurrentYear      int
+		Car          models.CarModel
+		Manufacturer models.Manufacturer
+		Category     models.Category
+		CurrentYear  int
 	}{
-		Car:              car,
-		ManufacturerName: manufacturerName,
-		CategoryName:     categoryName,
-		CurrentYear:      time.Now().Year(),
+		Car:          car,
+		Manufacturer: manufacturer,
+		Category:     category,
+		CurrentYear:  time.Now().Year(),
 	}
 
 	// Render template

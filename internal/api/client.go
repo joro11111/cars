@@ -165,16 +165,16 @@ func (c *Client) GetCars() ([]models.CarModel, error) {
 			return nil, fmt.Errorf("failed to fetch cars after retry: %w", err)
 		}
 		defer resp.Body.Close()
-		
+
 		if resp.StatusCode != http.StatusOK {
 			return nil, fmt.Errorf("API returned non-200 status code: %d", resp.StatusCode)
 		}
-		
+
 		body, err := io.ReadAll(resp.Body)
 		if err != nil {
 			return nil, fmt.Errorf("failed to read API response: %w", err)
 		}
-		
+
 		if err := json.Unmarshal(body, &cars); err != nil {
 			return nil, fmt.Errorf("failed to parse API response: %w", err)
 		}
@@ -201,4 +201,18 @@ func (c *Client) GetCarByID(id int) (models.CarModel, error) {
 	var car models.CarModel
 	err := c.fetchJSON(fmt.Sprintf("%s/models/%d", c.BaseURL, id), &car)
 	return car, err
+}
+
+// GetManufacturer fetches manufacturer details by ID
+func (c *Client) GetManufacturer(id int) (models.Manufacturer, error) {
+	var manufacturer models.Manufacturer
+	err := c.fetchJSON(fmt.Sprintf("%s/manufacturers/%d", c.BaseURL, id), &manufacturer)
+	return manufacturer, err
+}
+
+// GetCategory fetches category details by ID
+func (c *Client) GetCategory(id int) (models.Category, error) {
+	var category models.Category
+	err := c.fetchJSON(fmt.Sprintf("%s/categories/%d", c.BaseURL, id), &category)
+	return category, err
 }

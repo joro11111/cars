@@ -11,8 +11,8 @@
             <h1>{{.Car.Name}}</h1>
             
             <div class="car-badges">
-                <span class="car-badge manufacturer">{{.ManufacturerName}}</span>
-                <span class="car-badge category">{{.CategoryName}}</span>
+                <span class="car-badge manufacturer">{{.Manufacturer.Name}}</span>
+                <span class="car-badge category">{{.Category.Name}}</span>
                 <span class="car-badge year">{{.Car.Year}}</span>
             </div>
             
@@ -34,6 +34,18 @@
                     <div class="spec-name">Drivetrain</div>
                     <div class="spec-value">{{.Car.Specifications.Drivetrain}}</div>
                 </div>
+                <div class="spec-row">
+                    <div class="spec-name">Manufacturer</div>
+                    <div class="spec-value">{{.Manufacturer.Name}}</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-name">Country</div>
+                    <div class="spec-value">{{.Manufacturer.Country}}</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-name">Founding Year</div>
+                    <div class="spec-value">{{.Manufacturer.FoundingYear}}</div>
+                </div>
             </div>
             
             <div class="car-details-actions">
@@ -43,4 +55,4 @@
         </div>
     </div>
 </div>
-{{end}} 
+{{end}}
