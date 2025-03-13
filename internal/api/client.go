@@ -1,8 +1,3 @@
-/*
-Package api handles all interactions with the Car Showcase API.
-It provides a client for fetching data from the API and handles
-starting the API server if needed.
-*/
 package api
 
 import (
@@ -21,20 +16,21 @@ import (
 
 // Constants for API configuration
 const (
-	// BaseURL is the base URL for the API server
-	BaseURL = "http://localhost:3000/api"
-
-	// Timeout for API requests in seconds
-	APITimeout = 10
+	BaseURL    = "http://localhost:3000/api" // Base URL for the API server
+	APITimeout = 10                          // API request timeout in seconds
 )
 
-// Client represents an API client for the car showcase API
+// Client is the API client for communicating with the car data API
+// It handles all HTTP communication with the API server and provides
+// methods for fetching different types of data
 type Client struct {
-	BaseURL    string
-	HTTPClient *http.Client
+	BaseURL    string       // Base URL of the API server
+	HTTPClient *http.Client // HTTP client with timeout
 }
 
 // NewClient creates a new API client with default settings
+// Returns:
+// - *Client: A new API client ready to make requests
 func NewClient() *Client {
 	return &Client{
 		BaseURL: BaseURL,
@@ -45,6 +41,9 @@ func NewClient() *Client {
 }
 
 // IsAPIServerRunning checks if the API server is already running
+// by making a test request to the API base URL
+// Returns:
+// - bool: true if the API server is running, false otherwise
 func IsAPIServerRunning() bool {
 	client := NewClient()
 	resp, err := client.HTTPClient.Get(BaseURL)
@@ -55,10 +54,12 @@ func IsAPIServerRunning() bool {
 	return resp.StatusCode == http.StatusOK
 }
 
-// StartAPIServer attempts to start the API server using node directly
-// Returns a command handle and error if any
+// StartAPIServer attempts to start the API server if it's not already running
+// It looks for the API server code in multiple locations, then runs the server using Node.js
+// Returns:
+// - *exec.Cmd: The command used to start the API server, or nil if already running
+// - error: Any error encountered while starting the server
 func StartAPIServer() (*exec.Cmd, error) {
-	// Check if the API server is already running
 	if IsAPIServerRunning() {
 		log.Println("API server is already running")
 		return nil, nil
@@ -66,23 +67,21 @@ func StartAPIServer() (*exec.Cmd, error) {
 
 	log.Println("Starting API server...")
 
-	// Get current working directory
 	cwd, err := os.Getwd()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get current working directory: %w", err)
 	}
 
-	// Try to find the API directory in several possible locations
 	apiDirs := []string{
-		filepath.Join(cwd, "api"),       // Current directory
-		filepath.Join(cwd, "../../api"), // Relative to cmd/server
-		filepath.Join(cwd, "../api"),    // One level up
+		filepath.Join(cwd, "api"),
+		filepath.Join(cwd, "../../api"),
+		filepath.Join(cwd, "../api"),
 	}
 
 	var apiDir string
 	var mainJsPath string
+
 	for _, dir := range apiDirs {
-		// Check if the directory exists and contains main.js
 		jsPath := filepath.Join(dir, "main.js")
 		if _, err := os.Stat(jsPath); err == nil {
 			log.Printf("Found API main.js at: %s", jsPath)
@@ -96,7 +95,6 @@ func StartAPIServer() (*exec.Cmd, error) {
 		return nil, fmt.Errorf("could not find API directory with main.js, tried: %v", apiDirs)
 	}
 
-	// Use direct node command with absolute path
 	cmd := exec.Command("node", mainJsPath)
 	cmd.Dir = apiDir
 	cmd.Stdout = os.Stdout
@@ -107,14 +105,11 @@ func StartAPIServer() (*exec.Cmd, error) {
 		return nil, fmt.Errorf("failed to start API server: %w", err)
 	}
 
-	// Wait a moment for the API server to start
 	time.Sleep(2 * time.Second)
 
-	// Check if API is responsive
 	client := NewClient()
 	_, err = client.GetCars()
 	if err != nil {
-		// Try one more time after a longer delay
 		log.Println("API not responding, waiting longer...")
 		time.Sleep(3 * time.Second)
 		_, err = client.GetCars()
@@ -127,8 +122,15 @@ func StartAPIServer() (*exec.Cmd, error) {
 	return cmd, nil
 }
 
-// fetchJSON fetches JSON data from a URL and decodes it into the target struct
-// target should be a pointer to a struct that matches the JSON structure
+// fetchJSON makes an HTTP GET request to the specified URL and unmarshals the JSON response
+// into the provided target interface
+//
+// Parameters:
+// - url: The URL to make the request to
+// - target: A pointer to the struct where the response will be unmarshaled
+//
+// Returns:
+// - error: Any error encountered during the request or unmarshaling
 func (c *Client) fetchJSON(url string, target interface{}) error {
 	resp, err := c.HTTPClient.Get(url)
 	if err != nil {
@@ -153,36 +155,23 @@ func (c *Client) fetchJSON(url string, target interface{}) error {
 }
 
 // GetCars fetches all car models from the API
+// Returns:
+// - []models.CarModel: A slice of car models
+// - error: Any error encountered during the request
 func (c *Client) GetCars() ([]models.CarModel, error) {
 	var cars []models.CarModel
 	err := c.fetchJSON(fmt.Sprintf("%s/models", c.BaseURL), &cars)
 	if err != nil {
 		log.Printf("Error fetching cars from API: %v", err)
-		log.Printf("URL: %s/models", c.BaseURL)
-		// Retry with a direct request
-		resp, err := http.Get(fmt.Sprintf("%s/models", c.BaseURL))
-		if err != nil {
-			return nil, fmt.Errorf("failed to fetch cars after retry: %w", err)
-		}
-		defer resp.Body.Close()
-
-		if resp.StatusCode != http.StatusOK {
-			return nil, fmt.Errorf("API returned non-200 status code: %d", resp.StatusCode)
-		}
-
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			return nil, fmt.Errorf("failed to read API response: %w", err)
-		}
-
-		if err := json.Unmarshal(body, &cars); err != nil {
-			return nil, fmt.Errorf("failed to parse API response: %w", err)
-		}
+		return nil, fmt.Errorf("failed to fetch cars: %w", err)
 	}
 	return cars, nil
 }
 
 // GetManufacturers fetches all manufacturers from the API
+// Returns:
+// - []models.Manufacturer: A slice of manufacturers
+// - error: Any error encountered during the request
 func (c *Client) GetManufacturers() ([]models.Manufacturer, error) {
 	var manufacturers []models.Manufacturer
 	err := c.fetchJSON(fmt.Sprintf("%s/manufacturers", c.BaseURL), &manufacturers)
@@ -190,6 +179,9 @@ func (c *Client) GetManufacturers() ([]models.Manufacturer, error) {
 }
 
 // GetCategories fetches all car categories from the API
+// Returns:
+// - []models.Category: A slice of categories
+// - error: Any error encountered during the request
 func (c *Client) GetCategories() ([]models.Category, error) {
 	var categories []models.Category
 	err := c.fetchJSON(fmt.Sprintf("%s/categories", c.BaseURL), &categories)
@@ -197,20 +189,38 @@ func (c *Client) GetCategories() ([]models.Category, error) {
 }
 
 // GetCarByID fetches a specific car model by its ID
+// Parameters:
+// - id: The unique identifier of the car to fetch
+//
+// Returns:
+// - models.CarModel: The requested car model
+// - error: Any error encountered during the request
 func (c *Client) GetCarByID(id int) (models.CarModel, error) {
 	var car models.CarModel
 	err := c.fetchJSON(fmt.Sprintf("%s/models/%d", c.BaseURL, id), &car)
 	return car, err
 }
 
-// GetManufacturer fetches manufacturer details by ID
+// GetManufacturer fetches a specific manufacturer by its ID
+// Parameters:
+// - id: The unique identifier of the manufacturer to fetch
+//
+// Returns:
+// - models.Manufacturer: The requested manufacturer
+// - error: Any error encountered during the request
 func (c *Client) GetManufacturer(id int) (models.Manufacturer, error) {
 	var manufacturer models.Manufacturer
 	err := c.fetchJSON(fmt.Sprintf("%s/manufacturers/%d", c.BaseURL, id), &manufacturer)
 	return manufacturer, err
 }
 
-// GetCategory fetches category details by ID
+// GetCategory fetches a specific category by its ID
+// Parameters:
+// - id: The unique identifier of the category to fetch
+//
+// Returns:
+// - models.Category: The requested category
+// - error: Any error encountered during the request
 func (c *Client) GetCategory(id int) (models.Category, error) {
 	var category models.Category
 	err := c.fetchJSON(fmt.Sprintf("%s/categories/%d", c.BaseURL, id), &category)

@@ -88,7 +88,7 @@
     {{range .Cars}}
     <div class="car-card">
         <div class="car-image">
-            <img src="/api/images/{{.Image}}" alt="{{.Name}}">
+            <img src="/api/images/{{.Image}}?v={{$.CurrentYear}}" alt="{{.Name}}">
         </div>
         <div class="car-info">
             <h3>{{.Name}}</h3>

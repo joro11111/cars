@@ -1,99 +1,88 @@
-# Car Showcase Application
+# Autotorio - Web Based Car Explorer
 
-## Overview
-A comprehensive web application for browsing and comparing various car models. The application provides an intuitive interface for users to explore car details, compare different models, and filter cars based on various criteria.
+A web application for showcasing and comparing car specifications. This application allows users to browse through a collection of cars, view detailed specifications, and compare multiple cars side by side.
 
 ## Features
-- **Car Gallery**: Browse through a collection of car models with images and basic specifications
-- **Detailed Car Information**: View comprehensive details about each car including specifications, manufacturer information, and more
-- **Comparison Tool**: Select and compare two cars side by side to compare specifications and features
-- **Advanced Filtering**: Filter cars by manufacturer, category, year, and other criteria
-- **Responsive Design**: Optimized for all devices - mobile, tablet, and desktop
-- **Visual Feedback**: Interactive UI elements with hover effects and animations for better user experience
 
-## Tech Stack
-- **Backend**: Go (Golang) with the following packages:
-  - chi router for HTTP routing
-  - html/template for rendering
-  - encoding/json for API communication
-- **Frontend**:
-  - HTML5
-  - CSS3 with responsive design
-  - Vanilla JavaScript for interactivity
-  - Font Awesome for icons
-  - Google Fonts for typography
-- **Data Source**: Local JSON API server
+- **Home Page**: Browse a catalog of available cars
+- **Car Details**: View detailed specifications for individual cars
+- **Compare Cars**: Select multiple cars to compare
+- **Side-by-Side Comparison**: Analyze specifications of multiple cars in a comparison table
+- **Contact Page**: Get in touch with the team
+
+## Technology Stack
+
+- **Backend**: Go (Golang)
+- **Frontend**: HTML and CSS (with minimal JavaScript)
+- **API**: Node.js server for car data
+- **Routing**: Custom HTTP router based on Go's standard http package
 
 ## Project Structure
+
 ```
 cars/
-├── api/                # API server for data
-├── cmd/                # Command-line applications
-│   └── server/         # Main server application
-│       └── main.go     # Entry point
-├── internal/           # Internal packages
-│   ├── api/            # API client
-│   │   └── client.go
-│   ├── handlers/       # HTTP handlers
-│   │   ├── car.go
-│   │   ├── comparison.go
-│   │   └── home.go
-│   ├── models/         # Data models
-│   │   └── models.go
-│   ├── router/         # Routing setup
-│   │   └── router.go
-│   └── templates/      # Template handling
-│       └── templates.go
-├── static/             # Static assets
-│   ├── css/            # CSS stylesheets
-│   ├── js/             # JavaScript files
-│   └── taustaa.jpg     # Background image
-├── templates/          # HTML templates
-│   ├── layout.html     # Main layout template
-│   ├── home.html       # Home page template
-│   ├── car-details.html # Car details page template
-│   ├── compare.html    # Compare selection page template
-│   └── comparison.html # Comparison results page template
-├── go.mod              # Go module file
-└── go.sum              # Go dependencies checksum
+├── api/               # Node.js API server for car data
+├── internal/          # Private application code
+│   ├── api/           # API client for communicating with the data server
+│   ├── handlers/      # HTTP handlers for each route
+│   ├── models/        # Data models and types
+│   ├── router/        # HTTP router configuration
+│   └── templates/     # Template handling utilities
+├── static/            # Static assets (CSS, JS, images)
+├── templates/         # HTML templates
+├── main.go            # Application entry point
+└── go.mod             # Go module definition
 ```
 
-## Setup and Running
+## Getting Started
 
 ### Prerequisites
-- Go 1.16 or higher
-- Node.js and npm (for the API server)
 
-### Running the Application
-1. Clone the repository
-2. Start the application:
+- Go 1.21 or higher
+- Node.js (for the API server)
+- npm (for API server dependencies)
+
+### Installation
+
+1. Clone the repository:
    ```
-   cd cars
-   go run cmd/server/main.go
+   git clone https://github.com/yourusername/go-backend.git
+   cd go-backend
    ```
-3. The application will automatically start the API server if it's not already running
-4. Access the application at http://localhost:8080 (or another port if specified)
 
-### Port Configuration
-The application automatically detects if the default port (8080) is in use and will increment until it finds an available port.
+2. Install API server dependencies:
+   ```
+   cd api
+   npm install
+   cd ..
+   ```
 
-## Code Organization
+3. Run the application:
+   ```
+   go run main.go
+   ```
 
-### Modular Structure
-The application is organized into several packages, each with a specific responsibility:
+The application will automatically start the API server if it's not already running, find an available port, and start the web server. Visit `http://localhost:8080` (or whatever port is indicated in the console output) to access the application.
 
-- **cmd/server**: Contains the main entry point and server initialization
-- **internal/api**: Handles communication with the backend API
-- **internal/models**: Defines data structures used throughout the application
-- **internal/handlers**: Processes HTTP requests and returns appropriate responses
-- **internal/router**: Sets up routes and connects them to handlers
-- **internal/templates**: Manages template parsing and rendering
+## Development
 
-### Design Patterns
-- **Dependency Injection**: Dependencies are passed to components rather than created within them
-- **Handler Pattern**: HTTP handlers follow a consistent pattern for processing requests
-- **Repository Pattern**: Data access is abstracted through the API client
-- **Middleware Pattern**: Request processing is enhanced through middleware components
+The application is designed to be developer-friendly with the following features:
 
-## License
-© 2024 Autotorio - Car Showcase. All rights reserved.
+- No JavaScript required for core functionality (works with JavaScript disabled)
+- Automatic port finding if the default port is in use
+- Flexible directory structure for different development environments
+- Comprehensive error handling with custom error pages
+- Clean separation of concerns between components
+
+## Architecture
+
+The application follows a clean architecture approach:
+
+1. **Router Layer**: Handles HTTP routing using a custom router implementation
+2. **Handler Layer**: Processes HTTP requests and responses
+3. **API Client Layer**: Communicates with the data API
+4. **Template Layer**: Renders HTML using Go templates
+5. **Model Layer**: Defines data structures
+
+## Credits
+This project is collaborative effort of Johannes Roto and Kai Huikuri. 2025

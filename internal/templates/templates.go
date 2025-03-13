@@ -1,8 +1,3 @@
-/*
-Package templates provides functionality for parsing and rendering HTML templates
-for the Car Showcase application. It handles template loading, caching, and rendering
-with appropriate data.
-*/
 package templates
 
 import (
@@ -15,15 +10,32 @@ import (
 	"time"
 )
 
-// Manager handles the loading and rendering of templates
-type Manager struct {
-	// Templates is a map of parsed templates
-	Templates map[string]*template.Template
-	// TemplateDir is the directory where templates are stored
-	TemplateDir string
+// templateFuncs defines custom functions that can be used in HTML templates
+// These are made available to all templates handled by the Manager
+var templateFuncs = template.FuncMap{
+	// formatNumber converts an integer to a string representation
+	"formatNumber": func(n int) string {
+		return fmt.Sprintf("%d", n)
+	},
+	// formatYear returns the current year, useful for copyright notices
+	"formatYear": func() int {
+		return time.Now().Year()
+	},
 }
 
-// NewManager creates a new template manager with the given template directory
+// Manager handles loading, caching, and rendering of HTML templates
+// It provides a centralized way to manage all templates used in the application
+type Manager struct {
+	Templates   map[string]*template.Template // Map of template name to parsed template
+	TemplateDir string                        // Directory containing template files
+}
+
+// NewManager creates a new template manager instance
+// Parameters:
+// - templateDir: Directory where template files are located
+//
+// Returns:
+// - *Manager: A new template manager instance
 func NewManager(templateDir string) *Manager {
 	return &Manager{
 		Templates:   make(map[string]*template.Template),
@@ -31,41 +43,42 @@ func NewManager(templateDir string) *Manager {
 	}
 }
 
-// LoadTemplates loads all templates from the template directory
+// LoadTemplates loads all template files from the template directory
+// It expects a layout.html file to be present and uses it as a base template
+// for all other templates. Each template file becomes a named template that can
+// be rendered independently.
+//
+// Returns:
+// - error: Any error encountered while loading templates
 func (m *Manager) LoadTemplates() error {
-	// Define the base layout template
 	layoutFile := filepath.Join(m.TemplateDir, "layout.html")
 
-	// Get all template files
+	// Check if layout file exists
+	if _, err := http.Dir(m.TemplateDir).Open(filepath.Base(layoutFile)); err != nil {
+		return fmt.Errorf("layout template not found: %w", err)
+	}
+
 	files, err := filepath.Glob(filepath.Join(m.TemplateDir, "*.html"))
 	if err != nil {
 		return fmt.Errorf("failed to find template files: %w", err)
 	}
 
-	// For each template file that is not the layout
+	if len(files) == 0 {
+		return fmt.Errorf("no template files found in %s", m.TemplateDir)
+	}
+
 	for _, file := range files {
 		if file == layoutFile {
 			continue
 		}
 
-		// Get the filename without extension as the template name
 		name := filepath.Base(file)
 
-		// Parse the template with the layout
-		tmpl, err := template.New(name).Funcs(template.FuncMap{
-			"formatNumber": func(n int) string {
-				return fmt.Sprintf("%d", n)
-			},
-			"formatYear": func() int {
-				return time.Now().Year()
-			},
-		}).ParseFiles(layoutFile, file)
-
+		tmpl, err := template.New(name).Funcs(templateFuncs).ParseFiles(layoutFile, file)
 		if err != nil {
 			return fmt.Errorf("failed to parse template %s: %w", name, err)
 		}
 
-		// Store the template in the map
 		m.Templates[name] = tmpl
 		log.Printf("Loaded template: %s", name)
 	}
@@ -73,39 +86,50 @@ func (m *Manager) LoadTemplates() error {
 	return nil
 }
 
-// RenderTemplate renders a template with the given data into a string
+// RenderTemplate renders the named template with the given data
+// and returns the rendered HTML as a string
+//
+// Parameters:
+// - name: Name of the template to render
+// - data: Data to pass to the template
+//
+// Returns:
+// - string: Rendered HTML
+// - error: Any error encountered during rendering
 func (m *Manager) RenderTemplate(name string, data interface{}) (string, error) {
-	// Get the template from the map
 	tmpl, ok := m.Templates[name]
 	if !ok {
 		return "", fmt.Errorf("template %s not found", name)
 	}
 
-	// Create a buffer to store the rendered template
 	var buf bytes.Buffer
 
-	// Execute the template with the data
 	err := tmpl.ExecuteTemplate(&buf, "layout", data)
 	if err != nil {
 		return "", fmt.Errorf("failed to render template %s: %w", name, err)
 	}
 
-	// Return the rendered template as a string
 	return buf.String(), nil
 }
 
-// RenderTemplateToResponse renders a template with the given data directly to an HTTP response
+// RenderTemplateToResponse renders the named template directly to the HTTP response
+// It sets the appropriate content type and writes the rendered HTML to the response
+//
+// Parameters:
+// - w: HTTP response writer
+// - name: Name of the template to render
+// - data: Data to pass to the template
+//
+// Returns:
+// - error: Any error encountered during rendering
 func (m *Manager) RenderTemplateToResponse(w http.ResponseWriter, name string, data interface{}) error {
-	// Get the template from the map
 	tmpl, ok := m.Templates[name]
 	if !ok {
 		return fmt.Errorf("template %s not found", name)
 	}
 
-	// Set the content type
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-	// Execute the template with the data directly to the response writer
 	err := tmpl.ExecuteTemplate(w, "layout", data)
 	if err != nil {
 		return fmt.Errorf("failed to render template %s: %w", name, err)

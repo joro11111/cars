@@ -46,15 +46,32 @@
         </div>
     </footer>
     
-    <!-- JavaScript for interactive functionality -->
+    <!-- 
+    JavaScript for API interaction functionality
+    This script handles:
+    1. Car selection for comparison API requests
+    2. URL parameter management for API car comparisons
+    3. Form submission for filtered API results
+    
+    The main.js file has been streamlined to focus only on essential API interactions,
+    removing non-essential UI enhancements and animations.
+    -->
     <script src="/static/js/main.js"></script>
 </body>
 </html>
 
+<!-- 
+Define the "layout" template which redirects to layout_base
+This enables more flexible template composition 
+-->
 {{define "layout"}}
     {{template "layout_base" .}}
 {{end}}
 
+<!-- 
+Main layout template that defines the structure of all pages
+This includes the essential JavaScript for API functionality
+-->
 {{define "layout_base"}}
 <!DOCTYPE html>
 <html lang="en">
@@ -95,6 +112,14 @@
         </div>
     </footer>
 
+    <!-- 
+    Include essential JavaScript for API interactions
+    This script is kept minimal and focused only on API-related functionality:
+    - Managing car selection state for API comparison
+    - Handling URL parameters for API requests
+    - Processing form submissions for filtered API data
+    - No cosmetic enhancements or animations are included
+    -->
     <script src="/static/js/main.js"></script>
 </body>
 </html>

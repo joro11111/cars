@@ -1,18 +1,34 @@
 {{define "content"}}
+<!-- 
+Car Comparison Results Page
+==========================
+This page displays the results of an API comparison between selected cars.
+The data is fetched from the API by the server based on URL parameters.
+Now supports up to 4 cars for comparison.
+-->
 <div class="comparison-page">
     <div class="page-header">
         <h1>Car Comparison</h1>
         <p>Side-by-side comparison of selected vehicles</p>
     </div>
 
+    <!-- 
+    Car Comparison Container
+    ======================
+    This container displays up to four cars side-by-side with their specifications.
+    All data is retrieved from the API based on car IDs in the URL parameters.
+    -->
     <div class="car-comparison-container">
-        <!-- Car 1 Details -->
+        <!-- Car 1 Details Section (if car1 was selected) -->
+        {{if ne .Car1.ID 0}}
         <div class="car-details">
             <div class="car-details-content">
+                <!-- Car image from API -->
                 <div class="car-details-image">
-                    <img src="/api/images/{{.Car1.Image}}" alt="{{.Car1.Name}}">
+                    <img src="/api/images/{{.Car1.Image}}?v={{.CurrentYear}}" alt="{{.Car1.Name}}">
                 </div>
                 
+                <!-- Car Information and Specifications -->
                 <div class="car-details-info">
                     <h1>{{.Car1.Name}}</h1>
                     
@@ -23,24 +39,25 @@
                     </div>
                     
                     <h2>Specifications</h2>
+                    <!-- Specifications Table with Comparison Highlighting -->
                     <div class="specifications-table">
-                        <div class="spec-row {{if ne .Car1.Specifications.Engine .Car2.Specifications.Engine}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car1.Specifications.Engine .Car2.Specifications.Engine) (ne .Car2.ID 0)) (and (ne .Car1.Specifications.Engine .Car3.Specifications.Engine) (ne .Car3.ID 0)) (and (ne .Car1.Specifications.Engine .Car4.Specifications.Engine) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Engine</div>
                             <div class="spec-value">{{.Car1.Specifications.Engine}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1.Specifications.Horsepower .Car2.Specifications.Horsepower}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car1.Specifications.Horsepower .Car2.Specifications.Horsepower) (ne .Car2.ID 0)) (and (ne .Car1.Specifications.Horsepower .Car3.Specifications.Horsepower) (ne .Car3.ID 0)) (and (ne .Car1.Specifications.Horsepower .Car4.Specifications.Horsepower) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Horsepower</div>
                             <div class="spec-value">{{.Car1.Specifications.Horsepower}} HP</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1.Specifications.Transmission .Car2.Specifications.Transmission}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car1.Specifications.Transmission .Car2.Specifications.Transmission) (ne .Car2.ID 0)) (and (ne .Car1.Specifications.Transmission .Car3.Specifications.Transmission) (ne .Car3.ID 0)) (and (ne .Car1.Specifications.Transmission .Car4.Specifications.Transmission) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Transmission</div>
                             <div class="spec-value">{{.Car1.Specifications.Transmission}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1.Specifications.Drivetrain .Car2.Specifications.Drivetrain}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car1.Specifications.Drivetrain .Car2.Specifications.Drivetrain) (ne .Car2.ID 0)) (and (ne .Car1.Specifications.Drivetrain .Car3.Specifications.Drivetrain) (ne .Car3.ID 0)) (and (ne .Car1.Specifications.Drivetrain .Car4.Specifications.Drivetrain) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Drivetrain</div>
                             <div class="spec-value">{{.Car1.Specifications.Drivetrain}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Manufacturer1Name .Manufacturer2Name}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Manufacturer1Name .Manufacturer2Name) (ne .Car2.ID 0)) (and (ne .Manufacturer1Name .Manufacturer3Name) (ne .Car3.ID 0)) (and (ne .Manufacturer1Name .Manufacturer4Name) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Manufacturer</div>
                             <div class="spec-value">{{.Manufacturer1Name}}</div>
                         </div>
@@ -48,11 +65,11 @@
                             <div class="spec-name">Category</div>
                             <div class="spec-value">{{.Category1Name}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1ManufacturerCountry .Car2ManufacturerCountry}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car1ManufacturerCountry .Car2ManufacturerCountry) (ne .Car2.ID 0)) (and (ne .Car1ManufacturerCountry .Car3ManufacturerCountry) (ne .Car3.ID 0)) (and (ne .Car1ManufacturerCountry .Car4ManufacturerCountry) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Country</div>
                             <div class="spec-value">{{.Car1ManufacturerCountry}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1ManufacturerFoundingYear .Car2ManufacturerFoundingYear}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car1ManufacturerFoundingYear .Car2ManufacturerFoundingYear) (ne .Car2.ID 0)) (and (ne .Car1ManufacturerFoundingYear .Car3ManufacturerFoundingYear) (ne .Car3.ID 0)) (and (ne .Car1ManufacturerFoundingYear .Car4ManufacturerFoundingYear) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Founding Year</div>
                             <div class="spec-value">{{.Car1ManufacturerFoundingYear}}</div>
                         </div>
@@ -60,14 +77,18 @@
                 </div>
             </div>
         </div>
+        {{end}}
 
-        <!-- Car 2 Details -->
+        <!-- Car 2 Details Section (if car2 was selected) -->
+        {{if ne .Car2.ID 0}}
         <div class="car-details">
             <div class="car-details-content">
+                <!-- Car image from API -->
                 <div class="car-details-image">
-                    <img src="/api/images/{{.Car2.Image}}" alt="{{.Car2.Name}}">
+                    <img src="/api/images/{{.Car2.Image}}?v={{.CurrentYear}}" alt="{{.Car2.Name}}">
                 </div>
                 
+                <!-- Car information and specifications from API -->
                 <div class="car-details-info">
                     <h1>{{.Car2.Name}}</h1>
                     
@@ -78,24 +99,25 @@
                     </div>
                     
                     <h2>Specifications</h2>
+                    <!-- Specifications Table for Car 2 -->
                     <div class="specifications-table">
-                        <div class="spec-row {{if ne .Car1.Specifications.Engine .Car2.Specifications.Engine}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car2.Specifications.Engine .Car1.Specifications.Engine) (ne .Car1.ID 0)) (and (ne .Car2.Specifications.Engine .Car3.Specifications.Engine) (ne .Car3.ID 0)) (and (ne .Car2.Specifications.Engine .Car4.Specifications.Engine) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Engine</div>
                             <div class="spec-value">{{.Car2.Specifications.Engine}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1.Specifications.Horsepower .Car2.Specifications.Horsepower}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car2.Specifications.Horsepower .Car1.Specifications.Horsepower) (ne .Car1.ID 0)) (and (ne .Car2.Specifications.Horsepower .Car3.Specifications.Horsepower) (ne .Car3.ID 0)) (and (ne .Car2.Specifications.Horsepower .Car4.Specifications.Horsepower) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Horsepower</div>
                             <div class="spec-value">{{.Car2.Specifications.Horsepower}} HP</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1.Specifications.Transmission .Car2.Specifications.Transmission}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car2.Specifications.Transmission .Car1.Specifications.Transmission) (ne .Car1.ID 0)) (and (ne .Car2.Specifications.Transmission .Car3.Specifications.Transmission) (ne .Car3.ID 0)) (and (ne .Car2.Specifications.Transmission .Car4.Specifications.Transmission) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Transmission</div>
                             <div class="spec-value">{{.Car2.Specifications.Transmission}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1.Specifications.Drivetrain .Car2.Specifications.Drivetrain}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car2.Specifications.Drivetrain .Car1.Specifications.Drivetrain) (ne .Car1.ID 0)) (and (ne .Car2.Specifications.Drivetrain .Car3.Specifications.Drivetrain) (ne .Car3.ID 0)) (and (ne .Car2.Specifications.Drivetrain .Car4.Specifications.Drivetrain) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Drivetrain</div>
                             <div class="spec-value">{{.Car2.Specifications.Drivetrain}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Manufacturer1Name .Manufacturer2Name}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Manufacturer2Name .Manufacturer1Name) (ne .Car1.ID 0)) (and (ne .Manufacturer2Name .Manufacturer3Name) (ne .Car3.ID 0)) (and (ne .Manufacturer2Name .Manufacturer4Name) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Manufacturer</div>
                             <div class="spec-value">{{.Manufacturer2Name}}</div>
                         </div>
@@ -103,11 +125,11 @@
                             <div class="spec-name">Category</div>
                             <div class="spec-value">{{.Category2Name}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1ManufacturerCountry .Car2ManufacturerCountry}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car2ManufacturerCountry .Car1ManufacturerCountry) (ne .Car1.ID 0)) (and (ne .Car2ManufacturerCountry .Car3ManufacturerCountry) (ne .Car3.ID 0)) (and (ne .Car2ManufacturerCountry .Car4ManufacturerCountry) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Country</div>
                             <div class="spec-value">{{.Car2ManufacturerCountry}}</div>
                         </div>
-                        <div class="spec-row {{if ne .Car1ManufacturerFoundingYear .Car2ManufacturerFoundingYear}}highlight{{end}}">
+                        <div class="spec-row {{if or (and (ne .Car2ManufacturerFoundingYear .Car1ManufacturerFoundingYear) (ne .Car1.ID 0)) (and (ne .Car2ManufacturerFoundingYear .Car3ManufacturerFoundingYear) (ne .Car3.ID 0)) (and (ne .Car2ManufacturerFoundingYear .Car4ManufacturerFoundingYear) (ne .Car4.ID 0))}}highlight{{end}}">
                             <div class="spec-name">Founding Year</div>
                             <div class="spec-value">{{.Car2ManufacturerFoundingYear}}</div>
                         </div>
@@ -115,11 +137,159 @@
                 </div>
             </div>
         </div>
+        {{end}}
+        
+        <!-- Car 3 Details Section (if car3 was selected) -->
+        {{if ne .Car3.ID 0}}
+        <div class="car-details">
+            <div class="car-details-content">
+                <!-- Car image from API -->
+                <div class="car-details-image">
+                    <img src="/api/images/{{.Car3.Image}}?v={{.CurrentYear}}" alt="{{.Car3.Name}}">
+                </div>
+                
+                <!-- Car information and specifications from API -->
+                <div class="car-details-info">
+                    <h1>{{.Car3.Name}}</h1>
+                    
+                    <div class="car-badges">
+                        <span class="car-badge manufacturer">{{.Manufacturer3Name}}</span>
+                        <span class="car-badge category">{{.Category3Name}}</span>
+                        <span class="car-badge year">{{.Car3.Year}}</span>
+                    </div>
+                    
+                    <h2>Specifications</h2>
+                    <!-- Specifications Table for Car 3 -->
+                    <div class="specifications-table">
+                        <div class="spec-row {{if or (and (ne .Car3.Specifications.Engine .Car1.Specifications.Engine) (ne .Car1.ID 0)) (and (ne .Car3.Specifications.Engine .Car2.Specifications.Engine) (ne .Car2.ID 0)) (and (ne .Car3.Specifications.Engine .Car4.Specifications.Engine) (ne .Car4.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Engine</div>
+                            <div class="spec-value">{{.Car3.Specifications.Engine}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car3.Specifications.Horsepower .Car1.Specifications.Horsepower) (ne .Car1.ID 0)) (and (ne .Car3.Specifications.Horsepower .Car2.Specifications.Horsepower) (ne .Car2.ID 0)) (and (ne .Car3.Specifications.Horsepower .Car4.Specifications.Horsepower) (ne .Car4.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Horsepower</div>
+                            <div class="spec-value">{{.Car3.Specifications.Horsepower}} HP</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car3.Specifications.Transmission .Car1.Specifications.Transmission) (ne .Car1.ID 0)) (and (ne .Car3.Specifications.Transmission .Car2.Specifications.Transmission) (ne .Car2.ID 0)) (and (ne .Car3.Specifications.Transmission .Car4.Specifications.Transmission) (ne .Car4.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Transmission</div>
+                            <div class="spec-value">{{.Car3.Specifications.Transmission}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car3.Specifications.Drivetrain .Car1.Specifications.Drivetrain) (ne .Car1.ID 0)) (and (ne .Car3.Specifications.Drivetrain .Car2.Specifications.Drivetrain) (ne .Car2.ID 0)) (and (ne .Car3.Specifications.Drivetrain .Car4.Specifications.Drivetrain) (ne .Car4.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Drivetrain</div>
+                            <div class="spec-value">{{.Car3.Specifications.Drivetrain}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Manufacturer3Name .Manufacturer1Name) (ne .Car1.ID 0)) (and (ne .Manufacturer3Name .Manufacturer2Name) (ne .Car2.ID 0)) (and (ne .Manufacturer3Name .Manufacturer4Name) (ne .Car4.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Manufacturer</div>
+                            <div class="spec-value">{{.Manufacturer3Name}}</div>
+                        </div>
+                        <div class="spec-row">
+                            <div class="spec-name">Category</div>
+                            <div class="spec-value">{{.Category3Name}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car3ManufacturerCountry .Car1ManufacturerCountry) (ne .Car1.ID 0)) (and (ne .Car3ManufacturerCountry .Car2ManufacturerCountry) (ne .Car2.ID 0)) (and (ne .Car3ManufacturerCountry .Car4ManufacturerCountry) (ne .Car4.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Country</div>
+                            <div class="spec-value">{{.Car3ManufacturerCountry}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car3ManufacturerFoundingYear .Car1ManufacturerFoundingYear) (ne .Car1.ID 0)) (and (ne .Car3ManufacturerFoundingYear .Car2ManufacturerFoundingYear) (ne .Car2.ID 0)) (and (ne .Car3ManufacturerFoundingYear .Car4ManufacturerFoundingYear) (ne .Car4.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Founding Year</div>
+                            <div class="spec-value">{{.Car3ManufacturerFoundingYear}}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {{end}}
+        
+        <!-- Car 4 Details Section (if car4 was selected) -->
+        {{if ne .Car4.ID 0}}
+        <div class="car-details">
+            <div class="car-details-content">
+                <!-- Car image from API -->
+                <div class="car-details-image">
+                    <img src="/api/images/{{.Car4.Image}}?v={{.CurrentYear}}" alt="{{.Car4.Name}}">
+                </div>
+                
+                <!-- Car information and specifications from API -->
+                <div class="car-details-info">
+                    <h1>{{.Car4.Name}}</h1>
+                    
+                    <div class="car-badges">
+                        <span class="car-badge manufacturer">{{.Manufacturer4Name}}</span>
+                        <span class="car-badge category">{{.Category4Name}}</span>
+                        <span class="car-badge year">{{.Car4.Year}}</span>
+                    </div>
+                    
+                    <h2>Specifications</h2>
+                    <!-- Specifications Table for Car 4 -->
+                    <div class="specifications-table">
+                        <div class="spec-row {{if or (and (ne .Car4.Specifications.Engine .Car1.Specifications.Engine) (ne .Car1.ID 0)) (and (ne .Car4.Specifications.Engine .Car2.Specifications.Engine) (ne .Car2.ID 0)) (and (ne .Car4.Specifications.Engine .Car3.Specifications.Engine) (ne .Car3.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Engine</div>
+                            <div class="spec-value">{{.Car4.Specifications.Engine}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car4.Specifications.Horsepower .Car1.Specifications.Horsepower) (ne .Car1.ID 0)) (and (ne .Car4.Specifications.Horsepower .Car2.Specifications.Horsepower) (ne .Car2.ID 0)) (and (ne .Car4.Specifications.Horsepower .Car3.Specifications.Horsepower) (ne .Car3.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Horsepower</div>
+                            <div class="spec-value">{{.Car4.Specifications.Horsepower}} HP</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car4.Specifications.Transmission .Car1.Specifications.Transmission) (ne .Car1.ID 0)) (and (ne .Car4.Specifications.Transmission .Car2.Specifications.Transmission) (ne .Car2.ID 0)) (and (ne .Car4.Specifications.Transmission .Car3.Specifications.Transmission) (ne .Car3.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Transmission</div>
+                            <div class="spec-value">{{.Car4.Specifications.Transmission}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car4.Specifications.Drivetrain .Car1.Specifications.Drivetrain) (ne .Car1.ID 0)) (and (ne .Car4.Specifications.Drivetrain .Car2.Specifications.Drivetrain) (ne .Car2.ID 0)) (and (ne .Car4.Specifications.Drivetrain .Car3.Specifications.Drivetrain) (ne .Car3.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Drivetrain</div>
+                            <div class="spec-value">{{.Car4.Specifications.Drivetrain}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Manufacturer4Name .Manufacturer1Name) (ne .Car1.ID 0)) (and (ne .Manufacturer4Name .Manufacturer2Name) (ne .Car2.ID 0)) (and (ne .Manufacturer4Name .Manufacturer3Name) (ne .Car3.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Manufacturer</div>
+                            <div class="spec-value">{{.Manufacturer4Name}}</div>
+                        </div>
+                        <div class="spec-row">
+                            <div class="spec-name">Category</div>
+                            <div class="spec-value">{{.Category4Name}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car4ManufacturerCountry .Car1ManufacturerCountry) (ne .Car1.ID 0)) (and (ne .Car4ManufacturerCountry .Car2ManufacturerCountry) (ne .Car2.ID 0)) (and (ne .Car4ManufacturerCountry .Car3ManufacturerCountry) (ne .Car3.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Country</div>
+                            <div class="spec-value">{{.Car4ManufacturerCountry}}</div>
+                        </div>
+                        <div class="spec-row {{if or (and (ne .Car4ManufacturerFoundingYear .Car1ManufacturerFoundingYear) (ne .Car1.ID 0)) (and (ne .Car4ManufacturerFoundingYear .Car2ManufacturerFoundingYear) (ne .Car2.ID 0)) (and (ne .Car4ManufacturerFoundingYear .Car3ManufacturerFoundingYear) (ne .Car3.ID 0))}}highlight{{end}}">
+                            <div class="spec-name">Founding Year</div>
+                            <div class="spec-value">{{.Car4ManufacturerFoundingYear}}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {{end}}
     </div>
     
+    <!-- 
+    Comparison Actions
+    ================
+    Navigation buttons to either select different cars or return to the home page.
+    -->
     <div class="comparison-actions" style="margin-bottom: 30px;">
         <a href="/compare" class="btn primary">Compare Different Cars</a>
         <a href="/" class="btn secondary">Back to List</a>
     </div>
 </div>
+<style>
+/* Additional styles for 3-4 car comparison */
+@media (min-width: 992px) {
+    .car-comparison-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1rem;
+    }
+    
+    /* Make car details cards narrower when comparing 3-4 cars */
+    .car-details {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+    }
+    
+    /* Adjust specifications table for narrower cards */
+    .specifications-table {
+        font-size: 0.9rem;
+    }
+}
+</style>
 {{end}} 

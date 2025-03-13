@@ -1,32 +1,27 @@
-/*
-Package models defines the data structures used throughout the Car Showcase application.
-This file contains models related to search history and recommendations.
-*/
 package models
 
 import (
 	"time"
 )
 
-// SearchHistory represents a user's search history entry
 type SearchHistory struct {
-	ID        int       `json:"id"`        // Unique identifier
-	UserID    string    `json:"userId"`    // Session ID or user ID
-	Query     string    `json:"query"`     // Search query text
-	Filters   string    `json:"filters"`   // JSON string of filters applied
-	Timestamp time.Time `json:"timestamp"` // When the search was performed
+	ID        int       `json:"id"`
+	UserID    string    `json:"userId"`
+	Query     string    `json:"query"`
+	Filters   string    `json:"filters"`
+	Timestamp time.Time `json:"timestamp"`
 }
 
-// SearchRecommendation represents a recommendation based on search history
 type SearchRecommendation struct {
-	CarID       int     `json:"carId"`       // Car ID being recommended
-	Reason      string  `json:"reason"`      // Why it's being recommended
-	Relevance   float64 `json:"relevance"`   // Score indicating how relevant the recommendation is
-	DisplayText string  `json:"displayText"` // Text to display to the user
+	CarID       int     `json:"carId"`
+	Reason      string  `json:"reason"`
+	Relevance   float64 `json:"relevance"`
+	DisplayText string  `json:"displayText"`
 }
 
-// RecommendationGroup groups related recommendations
 type RecommendationGroup struct {
-	Title           string                 `json:"title"`           // Title for the group of recommendations
-	Recommendations []SearchRecommendation `json:"recommendations"` // The recommendations in this group
+	Title           string                 `json:"title"`
+	Description     string                 `json:"description"`
+	Recommendations []SearchRecommendation `json:"recommendations"`
+	SearchTerm      string                 `json:"searchTerm"`
 }
