@@ -73,12 +73,12 @@ body::after {
 }
 
 body::before {
-    background-image: url('../taustaa.jpg'); /* First background image */
+    background-image: url('../carsales.jpg'); /* First background image */
     opacity: 1; /* Start fully visible */
 }
 
 body::after {
-    background-image: url('../carsales.jpg'); /* Second background image */
+    background-image: url('../taustaa.jpg'); /* Second background image */
     opacity: 0; /* Start fully invisible */
     animation: fadeInOut 10s infinite; /* Animation for fading in and out */
     animation-delay: 5s;
