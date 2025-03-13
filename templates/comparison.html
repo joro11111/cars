@@ -275,8 +275,22 @@ Now supports up to 4 cars for comparison.
 @media (min-width: 992px) {
     .car-comparison-container {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
         gap: 1rem;
+    }
+    
+    /* Style for exactly 3 cars - place them in a single row */
+    .car-comparison-container:has(> .car-details:nth-child(3):last-child) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    /* Style for 4 cars - place them in a 2x2 grid */
+    .car-comparison-container:has(> .car-details:nth-child(4)) {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    /* If only 1 or 2 cars, also use a single row */
+    .car-comparison-container:not(:has(> .car-details:nth-child(3))) {
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     }
     
     /* Make car details cards narrower when comparing 3-4 cars */
