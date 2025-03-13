@@ -140,13 +140,19 @@ func (h *ComparisonHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	// Find manufacturer and category names
 	var manufacturer1Name, manufacturer2Name, category1Name, category2Name string
+	var manufacturer1Country, manufacturer2Country string
+	var manufacturer1FoundingYear, manufacturer2FoundingYear int
 
 	for _, m := range manufacturers {
 		if m.ID == car1.ManufacturerID {
 			manufacturer1Name = m.Name
+			manufacturer1Country = m.Country
+			manufacturer1FoundingYear = m.FoundingYear
 		}
 		if m.ID == car2.ManufacturerID {
 			manufacturer2Name = m.Name
+			manufacturer2Country = m.Country
+			manufacturer2FoundingYear = m.FoundingYear
 		}
 	}
 
@@ -161,21 +167,29 @@ func (h *ComparisonHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	// Prepare data for template
 	data := struct {
-		Car1              models.CarModel
-		Car2              models.CarModel
-		Manufacturer1Name string
-		Manufacturer2Name string
-		Category1Name     string
-		Category2Name     string
-		CurrentYear       int
+		Car1                         models.CarModel
+		Car2                         models.CarModel
+		Manufacturer1Name            string
+		Manufacturer2Name            string
+		Category1Name                string
+		Category2Name                string
+		Car1ManufacturerCountry      string
+		Car2ManufacturerCountry      string
+		Car1ManufacturerFoundingYear int
+		Car2ManufacturerFoundingYear int
+		CurrentYear                  int
 	}{
-		Car1:              car1,
-		Car2:              car2,
-		Manufacturer1Name: manufacturer1Name,
-		Manufacturer2Name: manufacturer2Name,
-		Category1Name:     category1Name,
-		Category2Name:     category2Name,
-		CurrentYear:       time.Now().Year(),
+		Car1:                         car1,
+		Car2:                         car2,
+		Manufacturer1Name:            manufacturer1Name,
+		Manufacturer2Name:            manufacturer2Name,
+		Category1Name:                category1Name,
+		Category2Name:                category2Name,
+		Car1ManufacturerCountry:      manufacturer1Country,
+		Car2ManufacturerCountry:      manufacturer2Country,
+		Car1ManufacturerFoundingYear: manufacturer1FoundingYear,
+		Car2ManufacturerFoundingYear: manufacturer2FoundingYear,
+		CurrentYear:                  time.Now().Year(),
 	}
 
 	// Render template

@@ -497,25 +497,54 @@ main > * {
     justify-content: center;
 }
 
-/* Car details page styling */
+/* Car details styling */
 .car-details {
     background-color: white;
     border-radius: var(--border-radius);
     box-shadow: var(--box-shadow);
     padding: var(--spacing-lg);
-    
 }
 
-/*
-.breadcrumb {
-    margin-bottom: var(--spacing-md);
-    color: var(--dark-gray);
+/* Car details page styling */
+.car-details-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    align-items: center;
 }
-*/
+
+.car-details-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: auto;
+    margin: 0 auto;
+    max-width: none;
+}
+
+.car-details-container .car-details {
+    width: auto;
+    max-width: 900px;
+}
 
 .car-details-content {
     display: grid;
-    grid-template-columns: 1fr 2fr;
+    grid-template-columns: minmax(300px, 1fr) minmax(300px, 1.5fr);
+    gap: var(--spacing-lg);
+}
+
+.car-comparison-container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-lg);
+    width: 100%;
+    max-width: 1800px;
+    margin: 0 auto;
+}
+
+.car-comparison-container .car-details-content {
+    display: grid;
+    grid-template-columns: 1fr;
     gap: var(--spacing-lg);
 }
 
@@ -526,6 +555,7 @@ main > * {
     height: auto;
     aspect-ratio: 16/10;
     position: relative;
+    max-height: 300px;
 }
 
 .car-details-image img {
@@ -894,6 +924,26 @@ footer {
     .comparison-grid {
         grid-template-columns: 1fr 1.5fr 1.5fr;
     }
+    
+    .car-comparison-container {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-xl);
+        max-width: 900px;
+    }
+    
+    .car-details-container {
+        width: 100%;
+        padding: 0 var(--spacing-md);
+    }
+    
+    .car-details-container .car-details {
+        max-width: 800px;
+        width: 100%;
+    }
+    
+    .car-details-content {
+        grid-template-columns: minmax(250px, 1fr) minmax(300px, 1.5fr);
+    }
 }
 
 /* For tablets */
@@ -914,6 +964,21 @@ footer {
     
     .car-details-image {
         max-height: 300px;
+    }
+    
+    .car-comparison-container {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-lg);
+        max-width: 100%;
+    }
+    
+    .car-details-container {
+        width: 100%;
+        padding: 0 var(--spacing-md);
+    }
+    
+    .car-details-container .car-details {
+        width: 100%;
     }
     
     .filter-row {
@@ -1349,5 +1414,62 @@ footer {
     
     .recommendation-reason {
         font-size: 0.8rem;
+    }
+}
+
+/* Comparison page styling using car details styling */
+.comparison-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+/* Car details page styling */
+.car-details-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.car-details-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    margin: 0 auto;
+    max-width: 1000px;
+}
+
+.car-details-container .car-details {
+    width: 100%;
+}
+
+.car-comparison-container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-lg);
+}
+
+/* Highlight styling for comparison differences */
+.car-details .spec-row.highlight {
+    background-color: #e3f2fd;
+    font-weight: 600;
+}
+
+/* Responsive styles for comparison */
+@media (max-width: 1024px) {
+    .car-comparison-container {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-xl);
+    }
+}
+
+/* Add responsive styles for comparison page */
+@media (max-width: 768px) {
+    /* existing code would be here */
+    
+    .car-comparison-container {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-lg);
     }
 }
