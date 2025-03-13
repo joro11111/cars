@@ -26,6 +26,7 @@ const SessionCookieName = "cars_session_id"
 type HomeHandler struct {
 	APIClient       *api.Client
 	TemplateManager *templates.Manager
+	ErrorHandler    *ErrorHandler
 }
 
 // NewHomeHandler creates a new home handler
@@ -33,6 +34,7 @@ func NewHomeHandler(apiClient *api.Client, tmplManager *templates.Manager) *Home
 	return &HomeHandler{
 		APIClient:       apiClient,
 		TemplateManager: tmplManager,
+		ErrorHandler:    NewErrorHandler(tmplManager),
 	}
 }
 
@@ -110,21 +112,21 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	cars, err := h.APIClient.GetCars()
 	if err != nil {
 		log.Printf("Error fetching cars: %v", err)
-		http.Error(w, "Failed to fetch cars", http.StatusInternalServerError)
+		h.ErrorHandler.Handle500(w, r, err)
 		return
 	}
 
 	manufacturers, err := h.APIClient.GetManufacturers()
 	if err != nil {
 		log.Printf("Error fetching manufacturers: %v", err)
-		http.Error(w, "Failed to fetch manufacturers", http.StatusInternalServerError)
+		h.ErrorHandler.Handle500(w, r, err)
 		return
 	}
 
 	categories, err := h.APIClient.GetCategories()
 	if err != nil {
 		log.Printf("Error fetching categories: %v", err)
-		http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
+		h.ErrorHandler.Handle500(w, r, err)
 		return
 	}
 
@@ -162,7 +164,7 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	err = h.TemplateManager.RenderTemplateToResponse(w, "home.html", data)
 	if err != nil {
 		log.Printf("Error rendering template: %v", err)
-		http.Error(w, "Failed to render template", http.StatusInternalServerError)
+		h.ErrorHandler.Handle500(w, r, err)
 		return
 	}
 }

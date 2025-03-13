@@ -137,12 +137,25 @@ func main() {
 	comparisonHandler := handlers.NewComparisonHandler(apiClient, tmplManager)
 	contactHandler := handlers.NewContactHandler(tmplManager)
 
-	// Initialize router
-	r := router.New(router.Config{
-		StaticDir: staticDir,
+	// Initialize error handler
+	errorHandler := handlers.NewErrorHandler(tmplManager)
+
+	// Handler functions for specific error types
+	notFoundHandler := func(w http.ResponseWriter, r *http.Request) {
+		errorHandler.Handle404(w, r)
+	}
+
+	// Create an error handler for 500 errors
+	serverErrorHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		errorHandler.Handle500(w, r, nil)
 	})
 
-	// Register routes
+	// Initialize router with error handling
+	r := router.New(router.Config{
+		StaticDir: staticDir,
+	}, serverErrorHandler)
+
+	// Register routes with 404 handling
 	router.RegisterHandlers(
 		r,
 		homeHandler.ServeHTTP,
@@ -150,6 +163,7 @@ func main() {
 		compareHandler.ServeHTTP,
 		comparisonHandler.ServeHTTP,
 		contactHandler.ServeHTTP,
+		notFoundHandler,
 	)
 
 	// Start server

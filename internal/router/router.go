@@ -7,6 +7,7 @@ package router
 import (
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"time"
 
@@ -26,14 +27,32 @@ type Config struct {
 }
 
 // New creates a new router with all routes configured
-func New(config Config) *chi.Mux {
+func New(config Config, errorHandler http.Handler) *chi.Mux {
 	r := chi.NewRouter()
 
 	// Basic middleware
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
+	// Replace default recoverer with our custom one
+	// r.Use(middleware.Recoverer)
+	if errorHandler != nil {
+		r.Use(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				defer func() {
+					if err := recover(); err != nil {
+						log.Printf("Panic recovered: %v", err)
+						w.WriteHeader(http.StatusInternalServerError)
+						errorHandler.ServeHTTP(w, r)
+					}
+				}()
+				next.ServeHTTP(w, r)
+			})
+		})
+	} else {
+		// Fall back to default recoverer if no custom handler provided
+		r.Use(middleware.Recoverer)
+	}
 	r.Use(middleware.Timeout(60 * time.Second))
 
 	// CORS middleware
@@ -61,6 +80,7 @@ func RegisterHandlers(
 	compareHandler http.HandlerFunc,
 	comparisonHandler http.HandlerFunc,
 	contactHandler http.HandlerFunc,
+	notFoundHandler http.HandlerFunc,
 ) {
 	// Home page - Car listing with filters
 	r.Get("/", homeHandler)
@@ -84,6 +104,15 @@ func RegisterHandlers(
 
 	// About Us page
 	r.Get("/contact", contactHandler)
+
+	// Test routes for error handling
+	r.Route("/test", func(r chi.Router) {
+		// Test route for 500 error - triggers a panic
+		r.Get("/500", func(w http.ResponseWriter, r *http.Request) {
+			// Trigger a panic to test 500 error handling
+			panic("This is a test panic to verify 500 error handling")
+		})
+	})
 
 	// Image proxy for API images
 	r.Get("/api/images/{filename}", func(w http.ResponseWriter, r *http.Request) {
@@ -111,4 +140,7 @@ func RegisterHandlers(
 		w.WriteHeader(resp.StatusCode)
 		io.Copy(w, resp.Body)
 	})
+
+	// Set up a custom 404 handler for routes that don't match
+	r.NotFound(notFoundHandler)
 }

@@ -16,6 +16,7 @@ import (
 type CarDetailsHandler struct {
 	APIClient       *api.Client
 	TemplateManager *templates.Manager
+	ErrorHandler    *ErrorHandler
 }
 
 // NewCarDetailsHandler creates a new car details handler
@@ -23,6 +24,7 @@ func NewCarDetailsHandler(apiClient *api.Client, tmplManager *templates.Manager)
 	return &CarDetailsHandler{
 		APIClient:       apiClient,
 		TemplateManager: tmplManager,
+		ErrorHandler:    NewErrorHandler(tmplManager),
 	}
 }
 
@@ -32,7 +34,7 @@ func (h *CarDetailsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idParam)
 	if err != nil {
-		http.Error(w, "Invalid car ID", http.StatusBadRequest)
+		h.ErrorHandler.HandleError(w, r, StatusBadRequest, "Bad Request", "Invalid car ID")
 		return
 	}
 
@@ -40,7 +42,7 @@ func (h *CarDetailsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	car, err := h.APIClient.GetCarByID(id)
 	if err != nil {
 		log.Printf("Error fetching car with ID %d: %v", id, err)
-		http.Error(w, "Car not found", http.StatusNotFound)
+		h.ErrorHandler.HandleError(w, r, StatusNotFound, "Not Found", "Car not found")
 		return
 	}
 
@@ -48,7 +50,7 @@ func (h *CarDetailsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	manufacturer, err := h.APIClient.GetManufacturer(car.ManufacturerID)
 	if err != nil {
 		log.Printf("Error fetching manufacturer with ID %d: %v", car.ManufacturerID, err)
-		http.Error(w, "Manufacturer not found", http.StatusNotFound)
+		h.ErrorHandler.Handle500(w, r, err)
 		return
 	}
 
@@ -56,7 +58,7 @@ func (h *CarDetailsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	category, err := h.APIClient.GetCategory(car.CategoryID)
 	if err != nil {
 		log.Printf("Error fetching category with ID %d: %v", car.CategoryID, err)
-		http.Error(w, "Category not found", http.StatusNotFound)
+		h.ErrorHandler.Handle500(w, r, err)
 		return
 	}
 
@@ -77,7 +79,7 @@ func (h *CarDetailsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	err = h.TemplateManager.RenderTemplateToResponse(w, "car_details.html", data)
 	if err != nil {
 		log.Printf("Error rendering template: %v", err)
-		http.Error(w, "Failed to render template", http.StatusInternalServerError)
+		h.ErrorHandler.Handle500(w, r, err)
 		return
 	}
 }
