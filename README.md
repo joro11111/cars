@@ -28,7 +28,7 @@ cars/
 │   ├── models/        # Data models and types
 │   ├── router/        # HTTP router configuration
 │   └── templates/     # Template handling utilities
-├── static/            # Static assets (CSS, JS, images)
+├── static/            # Static assets (CSS, images)
 ├── templates/         # HTML templates
 ├── main.go            # Application entry point
 └── go.mod             # Go module definition
@@ -79,4 +79,4 @@ The application follows a clean architecture approach:
 5. **Model Layer**: Defines data structures
 
 ## Credits
-This project is collaborative effort of Johannes Roto and Kai Huikuri. 2025
+This project is collaborative effort of Johannes Roto and Kai Huikuri
