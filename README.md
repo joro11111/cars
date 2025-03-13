@@ -13,7 +13,7 @@ A web application for showcasing and comparing car specifications. This applicat
 ## Technology Stack
 
 - **Backend**: Go (Golang)
-- **Frontend**: HTML and CSS (with minimal JavaScript)
+- **Frontend**: HTML and CSS
 - **API**: Node.js server for car data
 - **Routing**: Custom HTTP router based on Go's standard http package
 
@@ -38,17 +38,13 @@ cars/
 
 ### Prerequisites
 
-- Go 1.21 or higher
+- Go 1.24
 - Node.js (for the API server)
 - npm (for API server dependencies)
 
 ### Installation
 
-1. Clone the repository:
-   ```
-   git clone https://github.com/yourusername/go-backend.git
-   cd go-backend
-   ```
+1. Clone the repository
 
 2. Install API server dependencies:
    ```
@@ -57,7 +53,7 @@ cars/
    cd ..
    ```
 
-3. Run the application:
+3. Run the application in ./cars:
    ```
    go run main.go
    ```
@@ -68,11 +64,9 @@ The application will automatically start the API server if it's not already runn
 
 The application is designed to be developer-friendly with the following features:
 
-- No JavaScript required for core functionality (works with JavaScript disabled)
 - Automatic port finding if the default port is in use
-- Flexible directory structure for different development environments
+- Modular architecture
 - Comprehensive error handling with custom error pages
-- Clean separation of concerns between components
 
 ## Architecture
 
