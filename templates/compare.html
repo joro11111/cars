@@ -29,6 +29,7 @@ Uses query parameters to track selections rather than JavaScript.
     </div>
     
     <!-- Display currently selected cars -->
+    {{if or .SelectedCar1 .SelectedCar2 .SelectedCar3 .SelectedCar4}}
     <div class="selected-cars">
         <h3>Selected Cars</h3>
         <div class="selection-summary">
@@ -84,6 +85,7 @@ Uses query parameters to track selections rather than JavaScript.
             </div>
         {{end}}
     </div>
+    {{end}}
     
     <!-- 
     Car Selection Grid
