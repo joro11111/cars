@@ -83,6 +83,32 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		filterParams["search"] = search
 	}
 
+	// Get advanced filter parameters
+	transmission := r.URL.Query().Get("transmission")
+	if transmission != "" {
+		filterParams["transmission"] = transmission
+	}
+
+	drivetrain := r.URL.Query().Get("drivetrain")
+	if drivetrain != "" {
+		filterParams["drivetrain"] = drivetrain
+	}
+
+	engineType := r.URL.Query().Get("engine_type")
+	if engineType != "" {
+		filterParams["engine_type"] = engineType
+	}
+
+	hpMin := r.URL.Query().Get("hp_min")
+	if hpMin != "" {
+		filterParams["hp_min"] = hpMin
+	}
+
+	hpMax := r.URL.Query().Get("hp_max")
+	if hpMax != "" {
+		filterParams["hp_max"] = hpMax
+	}
+
 	if search != "" || len(filterParams) > 0 {
 		// Use background processing for analytics
 		h.APIClient.BackgroundAnalytics(userID, "search", map[string]string{
@@ -187,6 +213,43 @@ func filterCars(cars []models.CarModel, filters map[string]string) []models.CarM
 			searchLower := strings.ToLower(search)
 			nameLower := strings.ToLower(car.Name)
 			if !strings.Contains(nameLower, searchLower) {
+				continue
+			}
+		}
+
+		// Check transmission filter
+		if transmission, exists := filters["transmission"]; exists && transmission != "" {
+			if !strings.Contains(car.Specifications.Transmission, transmission) {
+				continue
+			}
+		}
+
+		// Check drivetrain filter
+		if drivetrain, exists := filters["drivetrain"]; exists && drivetrain != "" {
+			if car.Specifications.Drivetrain != drivetrain {
+				continue
+			}
+		}
+
+		// Check engine type filter
+		if engineType, exists := filters["engine_type"]; exists && engineType != "" {
+			if !strings.Contains(car.Specifications.Engine, engineType) {
+				continue
+			}
+		}
+
+		// Check horsepower minimum filter
+		if hpMinStr, exists := filters["hp_min"]; exists && hpMinStr != "" {
+			hpMin, err := strconv.Atoi(hpMinStr)
+			if err == nil && car.Specifications.Horsepower < hpMin {
+				continue
+			}
+		}
+
+		// Check horsepower maximum filter
+		if hpMaxStr, exists := filters["hp_max"]; exists && hpMaxStr != "" {
+			hpMax, err := strconv.Atoi(hpMaxStr)
+			if err == nil && car.Specifications.Horsepower > hpMax {
 				continue
 			}
 		}

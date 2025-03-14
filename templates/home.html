@@ -47,6 +47,61 @@
                 </div>
             </div>
         </div>
+        
+        <div class="advanced-filters">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label for="transmission">Transmission</label>
+                    <select name="transmission" id="transmission">
+                        <option value="">Any Transmission</option>
+                        <option value="Automatic" {{if eq (index $.FilterParams "transmission") "Automatic"}}selected{{end}}>Automatic</option>
+                        <option value="Manual" {{if eq (index $.FilterParams "transmission") "Manual"}}selected{{end}}>Manual</option>
+                        <option value="CVT" {{if eq (index $.FilterParams "transmission") "CVT"}}selected{{end}}>CVT</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="drivetrain">Drivetrain</label>
+                    <select name="drivetrain" id="drivetrain">
+                        <option value="">Any Drivetrain</option>
+                        <option value="Front-Wheel Drive" {{if eq (index $.FilterParams "drivetrain") "Front-Wheel Drive"}}selected{{end}}>Front-Wheel Drive</option>
+                        <option value="Rear-Wheel Drive" {{if eq (index $.FilterParams "drivetrain") "Rear-Wheel Drive"}}selected{{end}}>Rear-Wheel Drive</option>
+                        <option value="All-Wheel Drive" {{if eq (index $.FilterParams "drivetrain") "All-Wheel Drive"}}selected{{end}}>All-Wheel Drive</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="engine_type">Engine Type</label>
+                    <select name="engine_type" id="engine_type">
+                        <option value="">Any Engine</option>
+                        <option value="Inline-4" {{if eq (index $.FilterParams "engine_type") "Inline-4"}}selected{{end}}>Inline-4</option>
+                        <option value="V6" {{if eq (index $.FilterParams "engine_type") "V6"}}selected{{end}}>V6</option>
+                        <option value="V8" {{if eq (index $.FilterParams "engine_type") "V8"}}selected{{end}}>V8</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-row">
+                <div class="filter-group horsepower-range">
+                    <label for="hp_min">Horsepower Range</label>
+                    <div class="range-inputs">
+                        <div class="range-min">
+                            <input type="range" name="hp_min" id="hp_min" min="0" max="500" step="5" value="{{if index $.FilterParams "hp_min"}}{{index $.FilterParams "hp_min"}}{{else}}0{{end}}" class="hp-slider" oninput="document.getElementById('hp_min_output').value = this.value">
+                            <div class="hp-value-container">
+                                <output id="hp_min_output" class="hp-value">{{if index $.FilterParams "hp_min"}}{{index $.FilterParams "hp_min"}}{{else}}0{{end}}</output>
+                                <span class="hp-unit">HP</span>
+                            </div>
+                        </div>
+                        <div class="range-separator">to</div>
+                        <div class="range-max">
+                            <input type="range" name="hp_max" id="hp_max" min="0" max="500" step="5" value="{{if index $.FilterParams "hp_max"}}{{index $.FilterParams "hp_max"}}{{else}}500{{end}}" class="hp-slider" oninput="document.getElementById('hp_max_output').value = this.value">
+                            <div class="hp-value-container">
+                                <output id="hp_max_output" class="hp-value">{{if index $.FilterParams "hp_max"}}{{index $.FilterParams "hp_max"}}{{else}}500{{end}}</output>
+                                <span class="hp-unit">HP</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
         <div class="filter-actions">
             <button type="submit" class="btn primary">Apply Filters</button>
             <a href="/" class="btn secondary">Reset</a>
@@ -109,4 +164,4 @@
     </div>
     {{end}}
 </div>
-{{end}}
+{{end}} 

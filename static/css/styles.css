@@ -1643,3 +1643,163 @@ footer {
         width: 100%;
     }
 }
+
+/* Advanced filter toggle - keeping this section commented for reference */
+.advanced-filter-toggle {
+    /* No longer needed - can be removed if desired */
+    display: none;
+}
+
+/* 
+.advanced-toggle-checkbox {
+    position: absolute !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    width: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    outline: none !important;
+}
+
+.advanced-toggle-label {
+    display: inline-block !important;
+    color: var(--primary-color) !important;
+    cursor: pointer !important;
+    padding: 6px 12px !important;
+    border-radius: var(--border-radius) !important;
+    font-weight: 500 !important;
+    transition: var(--transition) !important;
+    border: 1px solid var(--primary-color) !important;
+    background-color: transparent !important;
+    position: relative !important;
+    text-decoration: none !important;
+}
+
+.advanced-toggle-label:hover {
+    background-color: rgba(52, 152, 219, 0.1) !important;
+}
+
+.advanced-toggle-label::before, 
+.advanced-toggle-label::after {
+    display: none;
+    content: none;
+}
+
+.advanced-toggle-checkbox:checked ~ .advanced-filter-toggle .advanced-toggle-label,
+.advanced-toggle-checkbox:checked + .advanced-filter-toggle .advanced-toggle-label {
+    background-color: transparent;
+}
+*/
+
+/* Advanced filters section - now always visible */
+.advanced-filters {
+    display: block;
+    max-height: none; /* Always visible */
+    overflow: visible;
+    opacity: 1;
+    margin-top: var(--spacing-md);
+    pointer-events: auto;
+    visibility: visible;
+    /* Keep the transition for smoother appearance, but it only applies when page loads */
+    transition: max-height 0.4s ease-out, opacity 0.3s ease-out, margin 0.3s ease-out;
+}
+
+/* Horsepower range inputs */
+.horsepower-range {
+    flex: 1;
+    min-width: 250px;
+}
+
+.range-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.range-min, .range-max {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.range-separator {
+    color: var(--dark-gray);
+    font-weight: 500;
+    padding: 0 var(--spacing-xs);
+    text-align: center;
+    margin: 8px 0;
+}
+
+/* Slider styling */
+.hp-slider {
+    width: 100%;
+    height: 8px;
+    background: var(--medium-gray);
+    outline: none;
+    border-radius: 4px;
+    -webkit-appearance: none;
+    margin: 10px 0;
+}
+
+.hp-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.hp-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    cursor: pointer;
+    border: none;
+    transition: background 0.2s;
+}
+
+.hp-slider::-webkit-slider-thumb:hover,
+.hp-slider::-moz-range-thumb:hover {
+    background: var(--primary-hover);
+}
+
+.hp-value-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 5px;
+}
+
+.hp-value {
+    color: var(--dark-gray);
+    font-weight: 500;
+    font-size: 0.9rem;
+    margin-right: 3px;
+}
+
+.hp-unit {
+    color: var(--dark-gray);
+    font-size: 0.9rem;
+}
+
+/* Responsive adjustments for advanced filters */
+@media (max-width: 768px) {
+    .advanced-toggle-checkbox:checked ~ .advanced-filters {
+        max-height: 500px; /* Increase for smaller screens where filters stack */
+    }
+    
+    .range-inputs {
+        flex-direction: column;
+    }
+}
