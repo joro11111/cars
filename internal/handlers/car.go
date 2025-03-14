@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/cars-showcase/internal/api"
@@ -45,9 +46,31 @@ func NewCarDetailsHandler(apiClient *api.Client, tmplManager *templates.Manager)
 func (h *CarDetailsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Car details request for path: %s", r.URL.Path)
 
-	// Extract car ID from the URL parameters
-	idParam := router.GetParam(r, "id")
-	log.Printf("Extracted ID parameter: %q", idParam)
+	// Try to extract car ID from multiple sources
+	var idParam string
+
+	// First try the router context parameter
+	idParam = router.GetParam(r, "id")
+	log.Printf("ID from context: %q", idParam)
+
+	// If empty, try from Form values
+	if idParam == "" {
+		r.ParseForm()
+		idParam = r.Form.Get("id")
+		log.Printf("ID from form: %q", idParam)
+	}
+
+	// If still empty, try to extract from URL path directly
+	if idParam == "" {
+		// URL path should be like /car/123
+		parts := strings.Split(r.URL.Path, "/")
+		if len(parts) > 2 {
+			idParam = parts[2]
+			log.Printf("ID from URL path: %q", idParam)
+		}
+	}
+
+	log.Printf("Final ID parameter: %q", idParam)
 
 	// Convert the ID string to an integer
 	id, err := strconv.Atoi(idParam)
@@ -59,27 +82,21 @@ func (h *CarDetailsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("Converted ID: %d", id)
 
-	// Fetch the car data from the API
-	car, err := h.APIClient.GetCarByID(id)
-	if err != nil {
-		log.Printf("Error fetching car with ID %d: %v", id, err)
-		h.ErrorHandler.HandleError(w, r, StatusNotFound, "Not Found", "Car not found")
-		return
-	}
+	// Track user view in background
+	userID := getUserID(r, w)
+	h.APIClient.BackgroundAnalytics(userID, "view_car", map[string]string{
+		"car_id": idParam,
+	})
 
-	// Fetch manufacturer information
-	manufacturer, err := h.APIClient.GetManufacturer(car.ManufacturerID)
+	// Use the asynchronous method to fetch car details, manufacturer, and category concurrently
+	car, manufacturer, category, err := h.APIClient.FetchCarDetailsAsync(id)
 	if err != nil {
-		log.Printf("Error fetching manufacturer with ID %d: %v", car.ManufacturerID, err)
-		h.ErrorHandler.Handle500(w, r, err)
-		return
-	}
-
-	// Fetch category information
-	category, err := h.APIClient.GetCategory(car.CategoryID)
-	if err != nil {
-		log.Printf("Error fetching category with ID %d: %v", car.CategoryID, err)
-		h.ErrorHandler.Handle500(w, r, err)
+		log.Printf("Error fetching car details: %v", err)
+		if err.Error() == "error fetching car: failed to fetch cars: API request failed" {
+			h.ErrorHandler.HandleError(w, r, StatusNotFound, "Not Found", "Car not found")
+		} else {
+			h.ErrorHandler.Handle500(w, r, err)
+		}
 		return
 	}
 

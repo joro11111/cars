@@ -1,13 +1,17 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/cars-showcase/internal/api"
@@ -18,8 +22,11 @@ import (
 
 // Constants for server configuration
 const (
-	DefaultServerPort     = "8080" // Default port to run the server on
-	MaxPortSearchAttempts = 10     // Maximum number of attempts to find an available port
+	DefaultServerPort       = "8080"           // Default port to run the server on
+	MaxPortSearchAttempts   = 10               // Maximum number of attempts to find an available port
+	GracefulShutdownTimeout = 30 * time.Second // Time to wait for connections to close during shutdown
+	APICacheTTL             = 5 * time.Minute  // Time to live for API cache
+	PageCacheTTL            = 2 * time.Minute  // Time to live for page cache
 )
 
 // findAvailablePort tries to find an available port starting from the given port
@@ -65,32 +72,41 @@ func findDirInPaths(dirName string, paths []string) (string, error) {
 // It starts the API server if needed, sets up the web server with all necessary
 // components, and listens for incoming HTTP requests
 func main() {
-	// Start API server if it's not already running
-	// This is the data source for the application
-	if api.IsAPIServerRunning() {
-		log.Println("API server is already running")
-	} else {
-		apiCmd, err := api.StartAPIServer()
-		if err != nil {
-			log.Printf("Warning: %v", err)
-			log.Println("Continuing without API server...")
-		}
+	// Initialize the caching systems
+	api.InitAPICache(APICacheTTL)
+	router.InitCache(PageCacheTTL)
+	router.InitImageCache() // Initialize the image cache for preloading API images
 
-		// Clean up the API server when the application exits
-		if apiCmd != nil {
-			defer func() {
-				log.Println("Shutting down API server...")
-				if err := apiCmd.Process.Kill(); err != nil {
-					log.Printf("Error killing API server: %v", err)
-				}
-			}()
-		}
-	}
+	// Initialize the analytics system
+	api.InitAnalytics()
+	defer api.ShutdownAnalytics()
+
+	// Log startup analytics event
+	api.LogAnalyticsEvent("system", "startup", map[string]string{
+		"time": time.Now().Format(time.RFC3339),
+		"pid":  strconv.Itoa(os.Getpid()),
+	})
+
+	// Create a channel to listen for OS signals for graceful shutdown
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	apiCmd := startAPIServerIfNeeded()
 
 	// Get current working directory for file path resolution
 	rootDir, err := os.Getwd()
 	if err != nil {
 		log.Fatalf("Error getting working directory: %v", err)
+	}
+
+	// Log the working directory for debugging
+	log.Printf("Working directory: %s", rootDir)
+
+	// Make sure we have the necessary directories
+	apiImgDir := filepath.Join(rootDir, "api", "img")
+	if _, err := os.Stat(apiImgDir); os.IsNotExist(err) {
+		log.Printf("Warning: API images directory not found at %s", apiImgDir)
+	} else {
+		log.Printf("Found API images directory at: %s", apiImgDir)
 	}
 
 	// Find template directory by checking multiple possible locations
@@ -162,24 +178,93 @@ func main() {
 	// Add test route for 500 error page
 	r.Get("/test/500", errorHandler.HandleInternalServerError(fmt.Errorf("This is a test error")))
 
+	// Add caching middleware for improved performance
+	pageCache := router.GetCache()
+	cachableRoutes := []string{
+		"/",           // Home page
+		"/car/",       // Car details pages
+		"/compare",    // Compare page
+		"/comparison", // Comparison page
+		"/contact",    // Contact page
+	}
+
+	// Wrap the router with caching middleware
+	cachingHandler := router.CachingMiddleware(pageCache, cachableRoutes)(r)
+
 	// Find available port and start server
 	port := findAvailablePort(DefaultServerPort)
 
 	// Configure the HTTP server with timeouts for security and reliability
 	server := &http.Server{
 		Addr:         ":" + port,
-		Handler:      r,
+		Handler:      cachingHandler,
 		ReadTimeout:  15 * time.Second, // Time to read the request
 		WriteTimeout: 15 * time.Second, // Time to write the response
 		IdleTimeout:  60 * time.Second, // Time to keep connections alive when idle
 	}
 
-	// Log server startup information
-	log.Printf("Starting server on http://localhost:%s", port)
-	log.Printf("Press Ctrl+C to stop")
+	// Start the server in a goroutine so we can handle graceful shutdown
+	serverError := make(chan error, 1)
+	go func() {
+		log.Printf("Starting server on http://localhost:%s", port)
+		log.Printf("Press Ctrl+C to stop")
 
-	// Start the server and log fatal errors
-	if err := server.ListenAndServe(); err != nil {
-		log.Fatalf("Server error: %v", err)
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			serverError <- err
+		}
+	}()
+
+	// Wait for interrupt signal or server error
+	select {
+	case err := <-serverError:
+		log.Printf("Server error: %v", err)
+	case <-stop:
+		log.Println("Shutting down server...")
+
+		// Log shutdown analytics event
+		api.LogAnalyticsEvent("system", "shutdown", map[string]string{
+			"reason": "user_interrupt",
+			"time":   time.Now().Format(time.RFC3339),
+		})
+
+		// Create a context with timeout for shutdown
+		ctx, cancel := context.WithTimeout(context.Background(), GracefulShutdownTimeout)
+		defer cancel()
+
+		// Attempt to gracefully shut down the server
+		if err := server.Shutdown(ctx); err != nil {
+			log.Printf("Error during server shutdown: %v", err)
+		}
 	}
+
+	// Clean up the API server if needed
+	if apiCmd != nil {
+		log.Println("Shutting down API server...")
+		if err := apiCmd.Process.Kill(); err != nil {
+			log.Printf("Error killing API server: %v", err)
+		}
+	}
+
+	log.Println("Server stopped")
+}
+
+// startAPIServerIfNeeded starts the API server if it's not already running
+// Returns the command used to start the server for later cleanup
+func startAPIServerIfNeeded() *exec.Cmd {
+	// Start API server if it's not already running
+	// This is the data source for the application
+	if api.IsAPIServerRunning() {
+		log.Println("API server is already running")
+		return nil
+	}
+
+	apiCmd, err := api.StartAPIServer()
+	if err != nil {
+		log.Printf("Warning: %v", err)
+		log.Println("Continuing without API server...")
+		return nil
+	}
+
+	log.Println("API server started successfully")
+	return apiCmd
 }

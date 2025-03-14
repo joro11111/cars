@@ -84,47 +84,54 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if search != "" || len(filterParams) > 0 {
-		err := h.APIClient.SaveSearch(userID, search, filterParams)
-		if err != nil {
-			log.Printf("Error saving search history: %v", err)
-		}
+		// Use background processing for analytics
+		h.APIClient.BackgroundAnalytics(userID, "search", map[string]string{
+			"search":  search,
+			"filters": strconv.Itoa(len(filterParams)),
+		})
+
+		// Non-blocking search history save
+		go func() {
+			err := h.APIClient.SaveSearch(userID, search, filterParams)
+			if err != nil {
+				log.Printf("Error saving search history: %v", err)
+			}
+		}()
 	}
 
-	cars, err := h.APIClient.GetCars()
+	// Use concurrent data fetching for improved performance
+	cars, manufacturers, categories, err := h.APIClient.FetchAllDataConcurrently()
 	if err != nil {
-		log.Printf("Error fetching cars: %v", err)
+		log.Printf("Error fetching data concurrently: %v", err)
 		h.ErrorHandler.Handle500(w, r, err)
 		return
 	}
 
-	manufacturers, err := h.APIClient.GetManufacturers()
-	if err != nil {
-		log.Printf("Error fetching manufacturers: %v", err)
-		h.ErrorHandler.Handle500(w, r, err)
-		return
-	}
-
-	categories, err := h.APIClient.GetCategories()
-	if err != nil {
-		log.Printf("Error fetching categories: %v", err)
-		h.ErrorHandler.Handle500(w, r, err)
-		return
-	}
-
-	var recommendations []models.RecommendationGroup
+	// Process recommendations concurrently if needed
+	recommendationsChan := make(chan []models.RecommendationGroup, 1)
 
 	if search != "" || (len(filterParams) > 0 && filterParams["search"] != "") {
-		recs, err := h.APIClient.GetRecommendations(userID)
-		if err != nil {
-			log.Printf("Error getting recommendations: %v", err)
-		} else {
-			recommendations = recs
-		}
+		go func() {
+			recs, err := h.APIClient.GetRecommendations(userID)
+			if err != nil {
+				log.Printf("Error getting recommendations: %v", err)
+				recommendationsChan <- []models.RecommendationGroup{}
+			} else {
+				recommendationsChan <- recs
+			}
+		}()
+	} else {
+		// If not needed, send empty recommendations immediately
+		recommendationsChan <- []models.RecommendationGroup{}
 	}
 
+	// Apply filters if needed
 	if len(filterParams) > 0 {
 		cars = filterCars(cars, filterParams)
 	}
+
+	// Wait for recommendations
+	recommendations := <-recommendationsChan
 
 	data := models.PageData{
 		Cars:            cars,
@@ -144,38 +151,47 @@ func (h *HomeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func filterCars(cars []models.CarModel, filters map[string]string) []models.CarModel {
-	filtered := make([]models.CarModel, 0)
+	if len(filters) == 0 {
+		return cars
+	}
+
+	filtered := []models.CarModel{}
 
 	for _, car := range cars {
-		matches := true
-
-		if manufacturerID, ok := filters["manufacturer"]; ok {
-			if strconv.Itoa(car.ManufacturerID) != manufacturerID {
-				matches = false
+		// Check manufacturer filter
+		if manufacturerID, exists := filters["manufacturer"]; exists {
+			id, err := strconv.Atoi(manufacturerID)
+			if err != nil || car.ManufacturerID != id {
+				continue
 			}
 		}
 
-		if categoryID, ok := filters["category"]; ok {
-			if strconv.Itoa(car.CategoryID) != categoryID {
-				matches = false
+		// Check category filter
+		if categoryID, exists := filters["category"]; exists {
+			id, err := strconv.Atoi(categoryID)
+			if err != nil || car.CategoryID != id {
+				continue
 			}
 		}
 
-		if year, ok := filters["year"]; ok {
-			if strconv.Itoa(car.Year) != year {
-				matches = false
+		// Check year filter
+		if yearStr, exists := filters["year"]; exists {
+			year, err := strconv.Atoi(yearStr)
+			if err != nil || car.Year != year {
+				continue
 			}
 		}
 
-		if search, ok := filters["search"]; ok && search != "" {
-			if !strings.Contains(strings.ToLower(car.Name), strings.ToLower(search)) {
-				matches = false
+		// Check search filter
+		if search, exists := filters["search"]; exists && search != "" {
+			searchLower := strings.ToLower(search)
+			nameLower := strings.ToLower(car.Name)
+			if !strings.Contains(nameLower, searchLower) {
+				continue
 			}
 		}
 
-		if matches {
-			filtered = append(filtered, car)
-		}
+		filtered = append(filtered, car)
 	}
 
 	return filtered

@@ -26,17 +26,24 @@ const (
 type Client struct {
 	BaseURL    string       // Base URL of the API server
 	HTTPClient *http.Client // HTTP client with timeout
+	Cache      *APICache    // Cache for API responses
 }
 
 // NewClient creates a new API client with default settings
 // Returns:
 // - *Client: A new API client ready to make requests
 func NewClient() *Client {
+	// Initialize the API cache if it doesn't exist
+	if apiCache == nil {
+		InitAPICache(5 * time.Minute)
+	}
+
 	return &Client{
 		BaseURL: BaseURL,
 		HTTPClient: &http.Client{
 			Timeout: time.Duration(APITimeout) * time.Second,
 		},
+		Cache: apiCache,
 	}
 }
 
@@ -225,4 +232,34 @@ func (c *Client) GetCategory(id int) (models.Category, error) {
 	var category models.Category
 	err := c.fetchJSON(fmt.Sprintf("%s/categories/%d", c.BaseURL, id), &category)
 	return category, err
+}
+
+// GetCarsWithCache fetches cars with caching
+func (c *Client) GetCarsWithCache() ([]models.CarModel, error) {
+	return c.Cache.GetCachedCars(c)
+}
+
+// GetManufacturersWithCache fetches manufacturers with caching
+func (c *Client) GetManufacturersWithCache() ([]models.Manufacturer, error) {
+	return c.Cache.GetCachedManufacturers(c)
+}
+
+// GetCategoriesWithCache fetches categories with caching
+func (c *Client) GetCategoriesWithCache() ([]models.Category, error) {
+	return c.Cache.GetCachedCategories(c)
+}
+
+// GetCarByIDWithCache fetches a specific car with caching
+func (c *Client) GetCarByIDWithCache(id int) (models.CarModel, error) {
+	return c.Cache.GetCachedCarByID(c, id)
+}
+
+// GetManufacturerWithCache fetches a specific manufacturer with caching
+func (c *Client) GetManufacturerWithCache(id int) (models.Manufacturer, error) {
+	return c.Cache.GetCachedManufacturer(c, id)
+}
+
+// GetCategoryWithCache fetches a specific category with caching
+func (c *Client) GetCategoryWithCache(id int) (models.Category, error) {
+	return c.Cache.GetCachedCategory(c, id)
 }

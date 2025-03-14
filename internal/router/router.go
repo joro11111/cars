@@ -1,16 +1,12 @@
 package router
 
 import (
-	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
+	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 )
 
 // Constants for API configuration
@@ -18,125 +14,199 @@ const (
 	APIBaseURL = "http://localhost:3000/api" // Base URL for the API server
 )
 
-// Config holds configuration options for the router
+// Config is a configuration for the router
 type Config struct {
 	StaticDir string // Directory containing static files (CSS, JS, images)
 }
 
-// Router is a custom HTTP router implementation that enhances Go's built-in http.ServeMux
-// with middleware support, dynamic routes, parameter extraction, and custom error handling
+// Router is a custom HTTP router that supports dynamic routes
 type Router struct {
-	mux                  *http.ServeMux                    // Go's standard HTTP request multiplexer
-	routes               map[string]http.Handler           // Mapping of routes to handlers
+	staticHandler        http.Handler                      // Handler for static files
 	staticDir            string                            // Directory for static files
-	notFoundHandler      http.Handler                      // Custom handler for 404 Not Found errors
-	errorHandler         http.Handler                      // Custom handler for 500 Server Error
-	middleware           []func(http.Handler) http.Handler // Middleware stack to apply to all requests
+	routes               map[string]http.Handler           // Simple routes (exact match)
+	dynamicRoutes        map[string]string                 // Dynamic routes (pattern to capture names)
 	dynamicRouteRegexps  map[string]*regexp.Regexp         // Regular expressions for dynamic routes
 	dynamicRouteHandlers map[string]http.Handler           // Handlers for dynamic routes
+	middleware           []func(http.Handler) http.Handler // Middleware stack
+	notFoundHandler      http.Handler                      // Handler for 404 errors
+	serverErrorHandler   http.Handler                      // Handler for 500 errors
+	HandleStatic         func(http.Handler) http.Handler   // Middleware to process static files
 }
 
-// New creates a new router with all middleware and base routes configured
-// It sets up an HTTP router with standard middleware and static file handling
-//
-// Parameters:
-// - config: Router configuration options
-// - errorHandler: Custom handler for server errors
-//
-// Returns:
-// - *Router: Configured router instance ready for registering handlers
-func New(config Config, errorHandler http.Handler) *Router {
-	// Create a new router instance
+// New creates a new router with the given configuration
+func New(config Config, serverErrorHandler http.Handler) *Router {
 	r := &Router{
-		mux:                  http.NewServeMux(),
 		routes:               make(map[string]http.Handler),
-		staticDir:            config.StaticDir,
-		errorHandler:         errorHandler,
-		middleware:           []func(http.Handler) http.Handler{},
+		dynamicRoutes:        make(map[string]string),
 		dynamicRouteRegexps:  make(map[string]*regexp.Regexp),
 		dynamicRouteHandlers: make(map[string]http.Handler),
+		middleware:           []func(http.Handler) http.Handler{},
+		serverErrorHandler:   serverErrorHandler,
+		staticDir:            config.StaticDir,
 	}
 
-	// Set up all standard middleware
-	r.setupMiddleware(errorHandler)
-
-	// Set up static file serving
+	// Set up static file handling
 	fileServer := http.FileServer(http.Dir(config.StaticDir))
-	r.mux.Handle("/static/", http.StripPrefix("/static/", fileServer))
+	r.staticHandler = http.StripPrefix("/static/", fileServer)
 
 	return r
 }
 
-// pathParamKey creates a unique context key for path parameters
-type pathParamKey string
-
-// contextKey is a custom type for context keys
-type contextKey string
-
-// paramContextKey is the constant key used to store all URL parameters
-const paramContextKey contextKey = "urlParams"
-
-// paramMap is a map of parameter names to values
-type paramMap map[string]string
-
-// ServeHTTP implements the http.Handler interface for the Router
+// ServeHTTP implements the http.Handler interface
 func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
-	// First check static file handler
+	// Log the incoming request
+	log.Printf("%s %s", req.Method, req.URL.Path)
+
+	// Check if it's a static file request
 	if strings.HasPrefix(req.URL.Path, "/static/") {
-		r.mux.ServeHTTP(w, req)
+		// Try to get the image from the in-memory cache first if it's an image
+		if isImageFileRequest(req.URL.Path) {
+			// Extract the filename for cache lookup
+			cacheKey := strings.TrimPrefix(req.URL.Path, "/")
+
+			// Check if we have this image in the cache
+			if imgData, found := imageCache.GetImage(cacheKey); found {
+				// Serve the image from cache
+				contentType := getContentTypeForImage(req.URL.Path)
+				log.Printf("CACHE HIT: Serving %s from memory cache (%d bytes)", cacheKey, len(imgData))
+
+				// Set cache headers
+				w.Header().Set("Content-Type", contentType)
+				w.Header().Set("Cache-Control", "public, max-age=86400") // Cache for 1 day
+				w.Header().Set("Vary", "Accept-Encoding")
+				w.Header().Set("X-Cache-Source", "memory-static")
+
+				// Serve directly from memory
+				w.Write(imgData)
+				return
+			} else {
+				log.Printf("CACHE MISS: %s not found in cache", cacheKey)
+			}
+		}
+
+		// If it's not an image or not in cache, use the standard static handler
+		if r.HandleStatic != nil {
+			r.HandleStatic(r.staticHandler).ServeHTTP(w, req)
+		} else {
+			r.staticHandler.ServeHTTP(w, req)
+		}
 		return
 	}
 
-	// Check exact path matches first
-	if handler, ok := r.routes[req.URL.Path]; ok && req.Method == "GET" {
-		handler.ServeHTTP(w, req)
-		return
-	}
-
-	// Check dynamic routes if no exact match
-	log.Printf("Checking dynamic routes for path: %s", req.URL.Path)
-	for pattern, regex := range r.dynamicRouteRegexps {
-		log.Printf("Trying pattern: %s with regex: %s", pattern, regex.String())
-		if regex.MatchString(req.URL.Path) {
-			log.Printf("Found matching pattern: %s", pattern)
-			// The parameter extraction is now handled by the wrappedHandler
-			r.dynamicRouteHandlers[pattern].ServeHTTP(w, req)
+	// Check if it's an API images request
+	if strings.HasPrefix(req.URL.Path, "/api/images/") {
+		if handler, exists := r.routes["/api/images/"]; exists {
+			handler.ServeHTTP(w, req)
 			return
 		}
 	}
 
-	// If no handler found, serve 404
-	log.Printf("No handler found for path: %s, serving 404", req.URL.Path)
+	// Find the handler for the route
+	handler := r.findHandler(req)
+
+	// Apply middleware in reverse order (last added, first executed)
+	for i := len(r.middleware) - 1; i >= 0; i-- {
+		handler = r.middleware[i](handler)
+	}
+
+	// Execute the handler
+	handler.ServeHTTP(w, req)
+}
+
+// findHandler returns the appropriate handler for the given request
+func (r *Router) findHandler(req *http.Request) http.Handler {
+	// Only handle GET requests for now
+	if req.Method != http.MethodGet {
+		return http.HandlerFunc(methodNotAllowedHandler)
+	}
+
+	// Check for exact route match
+	if handler, ok := r.routes[req.URL.Path]; ok {
+		return handler
+	}
+
+	// Check for dynamic route match
+	for pattern, regexp := range r.dynamicRouteRegexps {
+		log.Printf("Checking pattern %s against path %s", pattern, req.URL.Path)
+		if regexp.MatchString(req.URL.Path) {
+			log.Printf("Pattern %s matched path %s", pattern, req.URL.Path)
+			// Extract parameters
+			matches := regexp.FindStringSubmatch(req.URL.Path)
+			log.Printf("Extracted matches: %v", matches)
+
+			if len(matches) > 1 {
+				// Create a new request with parameters
+				paramNames := strings.Split(r.dynamicRoutes[pattern], ",")
+				log.Printf("Parameter names: %v", paramNames)
+
+				// Create a copy of the request to add parameters
+				reqWithParams := req.Clone(req.Context())
+
+				// Add parameters to request context and form values
+				for i, paramName := range paramNames {
+					if i+1 < len(matches) {
+						paramValue := matches[i+1]
+						log.Printf("Setting parameter %s = %s", paramName, paramValue)
+						reqWithParams = WithParam(reqWithParams, paramName, paramValue)
+					}
+				}
+
+				// Get the handler for this pattern
+				routeHandler, exists := r.dynamicRouteHandlers[pattern]
+				if !exists {
+					return http.HandlerFunc(notFoundHandler)
+				}
+
+				// Return a handler function that will use the request with parameters
+				return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+					// Parse form values if needed
+					req.ParseForm()
+
+					// Copy parameters from context into form values for compatibility
+					for i, paramName := range paramNames {
+						if i+1 < len(matches) {
+							req.Form.Set(paramName, matches[i+1])
+							// Also copy parameters to the context of the current request
+							req = WithParam(req, paramName, matches[i+1])
+						}
+					}
+
+					// Set diagnostic headers
+					req.Header.Set("X-Router-Param-Count", fmt.Sprintf("%d", len(paramNames)))
+					req.Header.Set("X-Original-URL", req.URL.String())
+					req.Header.Set("X-Router-Handler", pattern)
+
+					// Call the actual handler with the updated request
+					routeHandler.ServeHTTP(w, req)
+				})
+			}
+		}
+	}
+
+	// If we got here, no route matched
 	if r.notFoundHandler != nil {
-		r.notFoundHandler.ServeHTTP(w, req)
+		return r.notFoundHandler
+	}
+
+	return http.HandlerFunc(notFoundHandler)
+}
+
+// Get adds a GET route to the router
+func (r *Router) Get(pattern string, handler http.Handler) {
+	// Check if it's a dynamic route (contains {param})
+	if strings.Contains(pattern, "{") && strings.Contains(pattern, "}") {
+		r.addDynamicRoute("GET", pattern, handler)
+	} else if strings.Contains(pattern, ":") {
+		// Also support the :param format for dynamic routes
+		r.addColonDynamicRoute("GET", pattern, handler)
 	} else {
-		http.NotFound(w, req)
+		r.routes[pattern] = handler
 	}
 }
 
-// GetParam extracts a path parameter from the request context
-func GetParam(r *http.Request, param string) string {
-	// Get the parameter map from the context
-	paramsValue := r.Context().Value(paramContextKey)
-	log.Printf("GetParam: looking for %q in context, found: %v", param, paramsValue)
-
-	if paramsValue == nil {
-		log.Printf("No parameters found in context")
-		return ""
-	}
-
-	// Convert to parameter map
-	params, ok := paramsValue.(paramMap)
-	if !ok {
-		log.Printf("Context value is not a paramMap: %T", paramsValue)
-		return ""
-	}
-
-	// Get the parameter value
-	value, exists := params[param]
-	log.Printf("Parameter %q exists: %v, value: %q", param, exists, value)
-
-	return value
+// NotFound sets the handler for 404 errors
+func (r *Router) NotFound(handler http.Handler) {
+	r.notFoundHandler = handler
 }
 
 // Use adds middleware to the router
@@ -144,100 +214,86 @@ func (r *Router) Use(middleware func(http.Handler) http.Handler) {
 	r.middleware = append(r.middleware, middleware)
 }
 
-// Get registers a handler for a GET request to the given path
-func (r *Router) Get(path string, handler http.Handler) {
-	// Apply all middleware to the handler
-	for i := len(r.middleware) - 1; i >= 0; i-- {
-		handler = r.middleware[i](handler)
+// addDynamicRoute adds a dynamic route to the router
+func (r *Router) addDynamicRoute(method, pattern string, handler http.Handler) {
+	// Extract parameter names and build regex
+	paramNames := []string{}
+	regexPattern := "^"
+
+	parts := strings.Split(pattern, "/")
+	for i, part := range parts {
+		if strings.HasPrefix(part, "{") && strings.HasSuffix(part, "}") {
+			// Extract parameter name
+			paramName := part[1 : len(part)-1]
+			paramNames = append(paramNames, paramName)
+
+			// Add capture group to regex
+			regexPattern += "/([^/]+)"
+		} else if part != "" {
+			// Add literal part to regex
+			regexPattern += "/" + part
+		} else if i > 0 {
+			// Add separator for empty parts, except at the beginning
+			regexPattern += "/"
+		}
 	}
 
-	// Check if this is a dynamic route with URL parameters
-	if strings.Contains(path, "{") && strings.Contains(path, "}") {
-		// Create a pattern that we can use to match URLs
-		// Convert path like "/car/{id}" to pattern info
-		parts := strings.Split(path, "/")
-		paramNames := []string{}
+	// Add end of string anchor
+	regexPattern += "$"
 
-		// Create regex pattern segments
-		regexParts := []string{}
-
-		for _, part := range parts {
-			if part == "" {
-				continue
-			}
-
-			// Check if this part is a parameter
-			if strings.HasPrefix(part, "{") && strings.HasSuffix(part, "}") {
-				// Extract parameter name without braces
-				paramName := part[1 : len(part)-1]
-				paramNames = append(paramNames, paramName)
-
-				// Add a capture group to the pattern
-				regexParts = append(regexParts, "([^/]+)")
-			} else {
-				// Regular path segment
-				regexParts = append(regexParts, regexp.QuoteMeta(part))
-			}
-		}
-
-		// Combine into final pattern
-		patternString := "^/" + strings.Join(regexParts, "/") + "$"
-		log.Printf("Created regex pattern: %s for path: %s with params: %v", patternString, path, paramNames)
-
-		// Compile the regex
-		regex, err := regexp.Compile(patternString)
-		if err != nil {
-			log.Printf("Error compiling regex for path %s: %v", path, err)
-			// Fall back to a simple path match without parameters
-			r.routes[path] = handler
-			return
-		}
-
-		// Create a wrapped handler that will extract parameters
-		wrappedHandler := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-			// Match the path against the pattern
-			match := regex.FindStringSubmatch(req.URL.Path)
-			if match == nil {
-				http.NotFound(w, req)
-				return
-			}
-
-			// Extract parameters (skipping the first match which is the full string)
-			params := make(paramMap)
-			for i, name := range paramNames {
-				if i+1 < len(match) {
-					params[name] = match[i+1]
-					log.Printf("Extracted parameter %s=%s", name, match[i+1])
-				}
-			}
-
-			// Store parameters in context
-			ctx := context.WithValue(req.Context(), paramContextKey, params)
-
-			// Call the original handler with updated request
-			handler.ServeHTTP(w, req.WithContext(ctx))
-		})
-
-		// Store path pattern and handler
-		r.dynamicRouteRegexps[path] = regex
-		r.dynamicRouteHandlers[path] = wrappedHandler
-	} else {
-		// Regular static route
-		r.routes[path] = handler
-	}
+	// Add route to router
+	r.dynamicRoutes[pattern] = strings.Join(paramNames, ",")
+	r.dynamicRouteRegexps[pattern] = regexp.MustCompile(regexPattern)
+	r.dynamicRouteHandlers[pattern] = handler
 }
 
-// RegisterHandlers adds all application handlers to the router
-// This centralizes route registration, making it easy to see all routes at once
-//
-// Parameters:
-// - r: The router to register handlers on
-// - homeHandler: Handler for the home page
-// - carDetailsHandler: Handler for car detail pages
-// - compareHandler: Handler for car selection for comparison
-// - comparisonHandler: Handler for showing car comparison results
-// - contactHandler: Handler for contact/about page
-// - notFoundHandler: Handler for 404 not found errors
+// addColonDynamicRoute adds a dynamic route with colon syntax to the router
+func (r *Router) addColonDynamicRoute(method, pattern string, handler http.Handler) {
+	// Extract parameter names and build regex
+	paramNames := []string{}
+	regexPattern := "^"
+
+	parts := strings.Split(pattern, "/")
+	for i, part := range parts {
+		if strings.HasPrefix(part, ":") {
+			// Extract parameter name
+			paramName := part[1:]
+			paramNames = append(paramNames, paramName)
+
+			// Add capture group to regex
+			regexPattern += "/([^/]+)"
+		} else if part != "" {
+			// Add literal part to regex
+			regexPattern += "/" + part
+		} else if i > 0 {
+			// Add separator for empty parts, except at the beginning
+			regexPattern += "/"
+		}
+	}
+
+	// Add end of string anchor
+	regexPattern += "$"
+
+	// Add route to router
+	r.dynamicRoutes[pattern] = strings.Join(paramNames, ",")
+	r.dynamicRouteRegexps[pattern] = regexp.MustCompile(regexPattern)
+	r.dynamicRouteHandlers[pattern] = handler
+
+	log.Printf("Added dynamic route %s with regex %s and params %v", pattern, regexPattern, paramNames)
+}
+
+// methodNotAllowedHandler handles requests for methods that are not supported
+func methodNotAllowedHandler(w http.ResponseWriter, r *http.Request) {
+	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+}
+
+// notFoundHandler handles requests for routes that are not registered
+func notFoundHandler(w http.ResponseWriter, r *http.Request) {
+	http.Error(w, "Page not found", http.StatusNotFound)
+}
+
+// RegisterHandlers registers all route handlers with the router
+// This centralizes all route definitions in one place for easier maintenance
 func RegisterHandlers(
 	r *Router,
 	homeHandler http.HandlerFunc,
@@ -247,266 +303,152 @@ func RegisterHandlers(
 	contactHandler http.HandlerFunc,
 	notFoundHandler http.HandlerFunc,
 ) {
-	// Set the not found handler
+	// Set 404 handler
 	r.notFoundHandler = notFoundHandler
 
-	// Step 1: Main Application Routes
-	// =============================
+	// Home page
+	r.Get("/", homeHandler)
 
-	// Home page - Car listing with filters
-	r.Get("/", http.HandlerFunc(homeHandler))
-
-	// Car details page with dynamic ID parameter
-	r.Get("/car/{id}", http.HandlerFunc(carDetailsHandler))
-
-	// Step 2: Compare Route with Conditional Logic
-	// =========================================
-	// Compare route - only send to comparison handler if both car1 and car2 are present
-	r.Get("/compare", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Get query parameters
-		queryParams := r.URL.Query()
-		car1Param := queryParams.Get("car1")
-		car2Param := queryParams.Get("car2")
-		car3Param := queryParams.Get("car3")
-		car4Param := queryParams.Get("car4")
-
-		// Only route automatically to comparison if all 4 cars are present
-		if car1Param != "" && car2Param != "" && car3Param != "" && car4Param != "" {
-			log.Printf("All 4 cars selected, automatically routing to comparison page")
-			comparisonHandler(w, r)
-		} else {
-			// For car selection or when fewer than 4 cars are selected
-			compareHandler(w, r)
-		}
-	}))
-
-	// Also handle /comparison route (used for direct links)
-	r.Get("/comparison", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Always route to comparison handler, which will check for required parameters
-		comparisonHandler(w, r)
-	}))
-
-	// Step 3: Additional Routes
-	// =====================
-
-	// Contact/About Us page
-	r.Get("/contact", http.HandlerFunc(contactHandler))
-
-	// Step 4: API Image Proxy
-	// ====================
-	// Image proxy for API images
-	r.Get("/api/images/{filename}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Extract filename from URL parameter
-		filename := GetParam(r, "filename")
-		// Construct full URL to the API image
-		imageURL := fmt.Sprintf("%s/images/%s", APIBaseURL, filename)
-
-		// Fetch the image from the API server
-		resp, err := http.Get(imageURL)
-		if err != nil {
-			http.Error(w, "Failed to fetch image", http.StatusInternalServerError)
-			return
-		}
-		defer resp.Body.Close()
-
-		// Check if the image was found
-		if resp.StatusCode != http.StatusOK {
-			http.Error(w, "Image not found", resp.StatusCode)
-			return
-		}
-
-		// Copy headers from API response
-		for k, v := range resp.Header {
-			w.Header()[k] = v
-		}
-
-		// Set status code and copy the image data
-		w.WriteHeader(resp.StatusCode)
-		io.Copy(w, resp.Body)
-	}))
-
-	// Step 5: Static Files
-	// ================
-	// Static files are handled automatically by the router middleware
-}
-
-// Middleware implementations
-// =========================
-
-// requestIDMiddleware adds a unique ID to each request
-func requestIDMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id := generateRequestID()
-		ctx := context.WithValue(r.Context(), requestIDKey("requestID"), id)
-		w.Header().Set("X-Request-ID", id)
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
-}
-
-// generateRequestID creates a simple random string to use as request ID
-func generateRequestID() string {
-	b := make([]byte, 8)
-	if _, err := rand.Read(b); err != nil {
-		// Fallback to timestamp in case of crypto random failure
-		return fmt.Sprintf("%d", time.Now().UnixNano())
-	}
-	return hex.EncodeToString(b)
-}
-
-// requestIDKey type for request ID context key
-type requestIDKey string
-
-// realIPMiddleware extracts real IP from headers
-func realIPMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip := r.Header.Get("X-Real-IP")
-		if ip == "" {
-			ip = r.Header.Get("X-Forwarded-For")
-		}
-		if ip == "" {
-			ip = r.RemoteAddr
-		}
-		ctx := context.WithValue(r.Context(), realIPKey("realIP"), ip)
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
-}
-
-// realIPKey type for real IP context key
-type realIPKey string
-
-// loggerMiddleware logs request details
-func loggerMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
-
-		// Create a custom response writer that captures the status code
-		crw := &customResponseWriter{ResponseWriter: w, statusCode: http.StatusOK}
-
-		next.ServeHTTP(crw, r)
-
-		// Calculate duration
-		duration := time.Since(start)
-
-		// Log the request details
-		log.Printf(
-			"[%s] %s %s %d %s",
-			r.Method,
-			r.RequestURI,
-			r.RemoteAddr,
-			crw.statusCode,
-			duration,
-		)
-	})
-}
-
-// customResponseWriter is a wrapper for http.ResponseWriter that captures the status code
-type customResponseWriter struct {
-	http.ResponseWriter
-	statusCode int
-}
-
-// WriteHeader captures the status code
-func (crw *customResponseWriter) WriteHeader(code int) {
-	crw.statusCode = code
-	crw.ResponseWriter.WriteHeader(code)
-}
-
-// recovererMiddleware provides panic recovery
-func recovererMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			if err := recover(); err != nil {
-				log.Printf("Panic recovered: %v", err)
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			}
-		}()
-		next.ServeHTTP(w, r)
-	})
-}
-
-// timeoutMiddleware sets a timeout for request processing
-func timeoutMiddleware(timeout time.Duration) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
+	// Set Cache-Control headers for static files
+	r.HandleStatic = func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx, cancel := context.WithTimeout(r.Context(), timeout)
-			defer cancel()
-			next.ServeHTTP(w, r.WithContext(ctx))
-		})
-	}
-}
+			// Add cache headers for static files
+			w.Header().Set("Cache-Control", "public, max-age=86400") // Cache for 1 day
 
-// corsMiddleware adds CORS headers to responses
-func corsMiddleware(allowedOrigins, allowedMethods, allowedHeaders []string) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// Set CORS headers
-			origin := r.Header.Get("Origin")
-
-			// Check if origin is allowed
-			allowedOrigin := "*"
-			if len(allowedOrigins) > 0 && allowedOrigins[0] != "*" {
-				for _, allowed := range allowedOrigins {
-					if allowed == origin {
-						allowedOrigin = origin
-						break
-					}
-				}
-			}
-
-			w.Header().Set("Access-Control-Allow-Origin", allowedOrigin)
-			w.Header().Set("Access-Control-Allow-Methods", strings.Join(allowedMethods, ", "))
-			w.Header().Set("Access-Control-Allow-Headers", strings.Join(allowedHeaders, ", "))
-			w.Header().Set("Access-Control-Allow-Credentials", "true")
-			w.Header().Set("Access-Control-Max-Age", "300")
-
-			// Handle preflight OPTIONS requests
-			if r.Method == "OPTIONS" {
-				w.WriteHeader(http.StatusOK)
-				return
-			}
+			// Add Vary header to ensure browser caches correctly
+			w.Header().Set("Vary", "Accept-Encoding")
 
 			next.ServeHTTP(w, r)
 		})
 	}
+
+	// Add a proxy handler for API images
+	apiImagesHandler := createAPIImagesProxyHandler()
+	r.routes["/api/images/"] = http.StripPrefix("/api/images/", apiImagesHandler)
+
+	// Add handlers for specific image files to ensure they're caught by the router
+	r.Get("/api/images/lexus_rx.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+	r.Get("/api/images/toyota_corolla.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+	r.Get("/api/images/honda_civic.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+	r.Get("/api/images/bmw_3series.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+	r.Get("/api/images/audi_a4.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+	r.Get("/api/images/mercedes_eclass.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+	r.Get("/api/images/hyundai_sonata.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+	r.Get("/api/images/ford_f150.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+	r.Get("/api/images/chevrolet_silverado.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+	r.Get("/api/images/nissan_altima.jpg", http.StripPrefix("/api/images/", apiImagesHandler))
+
+	// Car details page - try both dynamic route formats to ensure it works
+	r.Get("/car/:id", carDetailsHandler)
+
+	// For debugging, also add a simple direct route for car with ID 1
+	r.Get("/car/1", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Create a copy of the request with the ID parameter set
+		newReq := r.Clone(r.Context())
+		newReq = WithParam(newReq, "id", "1")
+
+		// Call the real handler with the modified request
+		carDetailsHandler(w, newReq)
+	}))
+
+	// Compare page
+	r.Get("/compare", compareHandler)
+
+	// Comparison page
+	r.Get("/comparison", comparisonHandler)
+
+	// Contact page
+	r.Get("/contact", contactHandler)
+
+	// Load common middleware
+	r.Use(LoggingMiddleware)
+	r.Use(SecurityHeadersMiddleware)
 }
 
-// setupMiddleware configures all standard middleware for the router
-func (r *Router) setupMiddleware(errorHandler http.Handler) {
-	// Add request ID middleware
-	r.Use(requestIDMiddleware)
+// createAPIImagesProxyHandler creates a proxy handler for API images
+func createAPIImagesProxyHandler() http.Handler {
+	// Use the file server as a fallback for images not in cache
+	fileServer := http.FileServer(http.Dir("api/img"))
 
-	// Add real IP middleware
-	r.Use(realIPMiddleware)
-
-	// Add logger middleware
-	r.Use(loggerMiddleware)
-
-	// Add error recovery middleware with custom or default handler
-	if errorHandler != nil {
-		r.Use(func(next http.Handler) http.Handler {
-			return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-				defer func() {
-					if err := recover(); err != nil {
-						// Log the panic details for debugging
-						log.Printf("Panic recovered: %v", err)
-						// Set appropriate status code
-						w.WriteHeader(http.StatusInternalServerError)
-						// Serve custom error page
-						errorHandler.ServeHTTP(w, req)
-					}
-				}()
-				// Continue to next handler if no panic occurs
-				next.ServeHTTP(w, req)
-			})
-		})
-	} else {
-		// Fall back to default recoverer if no custom handler provided
-		r.Use(recovererMiddleware)
+	// Initialize the image cache if it's not already initialized
+	if imageCache == nil {
+		InitImageCache()
 	}
 
-	// Add timeout middleware
-	r.Use(timeoutMiddleware(60 * time.Second))
+	// Add a wrapper to handle caching and logging
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Extract the filename for logging
+		filename := r.URL.Path
+		if strings.HasPrefix(filename, "/") {
+			filename = filename[1:]
+		}
 
-	// Add CORS middleware
-	r.Use(corsMiddleware([]string{"*"}, []string{"GET", "POST"}, []string{"Accept", "Content-Type"}))
+		log.Printf("Serving image: %s", filename)
+
+		// Add caching headers for images
+		w.Header().Set("Cache-Control", "public, max-age=86400") // Cache for 1 day
+		w.Header().Set("Vary", "Accept-Encoding")
+
+		// Try to get the image from the in-memory cache first
+		if imgData, found := imageCache.GetImage(filename); found {
+			// If we have the image in the cache, serve it directly
+			contentType := "image/jpeg"
+			if strings.HasSuffix(filename, ".png") {
+				contentType = "image/png"
+			}
+
+			// Set appropriate headers
+			w.Header().Set("Content-Type", contentType)
+			w.Header().Set("X-Cache-Source", "memory")
+
+			// Serve from memory
+			w.Write(imgData)
+			return
+		}
+
+		// If the image is not in memory cache, use the file server
+		fileServer.ServeHTTP(w, r)
+	})
+}
+
+// LoggingMiddleware logs information about each request
+func LoggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("Request: %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
+		next.ServeHTTP(w, r)
+	})
+}
+
+// SecurityHeadersMiddleware adds security-related headers to responses
+func SecurityHeadersMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Add security headers
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("X-XSS-Protection", "1; mode=block")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+
+		next.ServeHTTP(w, r)
+	})
+}
+
+// isImageFileRequest checks if the request is for an image file
+func isImageFileRequest(path string) bool {
+	ext := strings.ToLower(filepath.Ext(path))
+	return ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".gif"
+}
+
+// getContentTypeForImage returns the appropriate content type for an image file
+func getContentTypeForImage(path string) string {
+	ext := strings.ToLower(filepath.Ext(path))
+	switch ext {
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	case ".png":
+		return "image/png"
+	case ".gif":
+		return "image/gif"
+	default:
+		return "application/octet-stream"
+	}
 }

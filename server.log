@@ -1,0 +1,76 @@
+2025/03/14 08:03:02 Preloading static background images from static
+2025/03/14 08:03:02 Preloading API images from api/img
+2025/03/14 08:03:02 Cached API image: toyota_corolla.jpg (61654 bytes)
+2025/03/14 08:03:02 Cached background image: taustaa.jpg (575259 bytes)
+2025/03/14 08:03:02 Cached API image: honda_civic.jpg (113089 bytes)
+2025/03/14 08:03:02 Cached API image: ford_f150.jpg (219215 bytes)
+2025/03/14 08:03:02 Cached API image: chevrolet_silverado.jpg (96361 bytes)
+2025/03/14 08:03:02 Cached API image: hyundai_sonata.jpg (88148 bytes)
+2025/03/14 08:03:02 Cached API image: bmw_3series.jpg (356796 bytes)
+2025/03/14 08:03:02 Cached API image: nissan_altima.jpg (106357 bytes)
+2025/03/14 08:03:02 Cached API image: lexus_rx.jpg (75416 bytes)
+2025/03/14 08:03:02 Starting API server...
+2025/03/14 08:03:02 Found API main.js at: /home/kazio/cars/api/main.js
+2025/03/14 08:03:02 Cached API image: audi_a4.jpg (1643480 bytes)
+2025/03/14 08:03:02 Cached API image: mercedes_eclass.jpg (4431016 bytes)
+2025/03/14 08:03:02 Preloaded 20 API images in 3.870147ms
+2025/03/14 08:03:02 Cached background image: carsales.jpg (3891564 bytes)
+2025/03/14 08:03:02 Preloaded 2 background images in 5.009108ms
+2025/03/14 08:03:02 Completed preloading all images. Total: 12 images in cache.
+Server is running on http://localhost:3000
+2025/03/14 08:03:04 API server started successfully
+2025/03/14 08:03:04 API server started successfully
+2025/03/14 08:03:04 Working directory: /home/kazio/cars
+2025/03/14 08:03:04 Found API images directory at: /home/kazio/cars/api/img
+2025/03/14 08:03:04 Found templates at: /home/kazio/cars/templates
+2025/03/14 08:03:04 Loaded template: car_details.html
+2025/03/14 08:03:04 Loaded template: compare.html
+2025/03/14 08:03:04 Loaded template: comparison.html
+2025/03/14 08:03:04 Loaded template: contact.html
+2025/03/14 08:03:04 Loaded template: error.html
+2025/03/14 08:03:04 Loaded template: home.html
+2025/03/14 08:03:04 Found static at: /home/kazio/cars/static
+2025/03/14 08:03:04 Added dynamic route /car/:id with regex ^/car/([^/]+)$ and params [id]
+2025/03/14 08:03:04 Starting server on http://localhost:8080
+2025/03/14 08:03:04 Press Ctrl+C to stop
+2025/03/14 08:03:20 GET /
+2025/03/14 08:03:20 Request: GET / from [::1]:55486
+2025/03/14 08:03:20 API Cache: Updated manufacturers cache with 10 entries
+2025/03/14 08:03:20 API Cache: Updated cars cache with 10 entries
+2025/03/14 08:03:20 API Cache: Updated categories cache with 10 entries
+2025/03/14 08:03:36 Processed 1 analytics events
+2025/03/14 08:03:59 GET /static/js/main.js
+2025/03/14 08:04:02 GET /compare
+2025/03/14 08:04:02 Request: GET /compare from [::1]:38184
+2025/03/14 08:04:02 Compare page request: car1=, car2=, car3=, car4=, deselect=, fromComparison=
+2025/03/14 08:04:02 Rendering compare page with selectedCar1ID=0, selectedCar2ID=0, selectedCar3ID=0, selectedCar4ID=0
+2025/03/14 08:04:03 GET /compare
+2025/03/14 08:04:03 Request: GET /compare from [::1]:38184
+2025/03/14 08:04:03 Compare page request: car1=3, car2=, car3=, car4=, deselect=, fromComparison=
+2025/03/14 08:04:03 Successfully selected car 1: BMW 3 Series (ID: 3)
+2025/03/14 08:04:03 Rendering compare page with selectedCar1ID=3, selectedCar2ID=0, selectedCar3ID=0, selectedCar4ID=0
+2025/03/14 08:04:04 GET /compare
+2025/03/14 08:04:04 Request: GET /compare from [::1]:38184
+2025/03/14 08:04:04 Compare page request: car1=3, car2=4, car3=, car4=, deselect=, fromComparison=
+2025/03/14 08:04:04 Successfully selected car 1: BMW 3 Series (ID: 3)
+2025/03/14 08:04:04 Successfully selected car 2: Audi A4 (ID: 4)
+2025/03/14 08:04:04 Rendering compare page with selectedCar1ID=3, selectedCar2ID=4, selectedCar3ID=0, selectedCar4ID=0
+2025/03/14 08:04:05 GET /comparison
+2025/03/14 08:04:05 Request: GET /comparison from [::1]:38184
+2025/03/14 08:04:05 Comparison request for path: /comparison with query: car1=3&car2=4
+2025/03/14 08:04:05 All query parameters: map[car1:[3] car2:[4]]
+2025/03/14 08:04:05 Extracted car parameters: car1="3", car2="4", car3="", car4=""
+2025/03/14 08:04:07 GET /car/2
+2025/03/14 08:04:07 Checking pattern /car/:id against path /car/2
+2025/03/14 08:04:07 Pattern /car/:id matched path /car/2
+2025/03/14 08:04:07 Extracted matches: [/car/2 2]
+2025/03/14 08:04:07 Parameter names: [id]
+2025/03/14 08:04:07 Setting parameter id = 2
+2025/03/14 08:04:07 Request: GET /car/2 from [::1]:38184
+2025/03/14 08:04:07 Car details request for path: /car/2
+2025/03/14 08:04:07 ID from context: "2"
+2025/03/14 08:04:07 Final ID parameter: "2"
+2025/03/14 08:04:07 Converted ID: 2
+2025/03/14 08:04:07 User c05dbf7144933552f590ce4344f73c06 performed view_car at 2025-03-14T08:04:07+02:00
+2025/03/14 08:04:07 API Cache: Updated cache for car ID 2
+2025/03/14 08:04:09 Processed 1 analytics events
